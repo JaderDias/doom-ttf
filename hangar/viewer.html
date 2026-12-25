@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
-<title>Hangar · E1M1</title>
+<title>Doom in a Font</title>
 <style>
 @font-face{font-family:Hangar;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-display:block}
 *{box-sizing:border-box}
@@ -12,7 +12,7 @@
 body{margin:0 auto;width:min(640px,94vw);padding:clamp(12px,4svh,48px) 0;color:var(--text);background:#101110;font:15px/1.5 system-ui,sans-serif}
 header,footer,.modes,.below{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{margin-bottom:16px;border-top:4px solid var(--orange);padding-top:12px}
-h1{font:1000 clamp(28px,6vw,48px)/1 system-ui;letter-spacing:-.05em;margin:0;text-transform:uppercase}
+h1{font:1000 clamp(28px,6vw,48px)/1 system-ui;letter-spacing:-.05em;margin:0}
 code,footer,small{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 code{color:var(--orange);font-size:15px;margin-right:8px}
 footer{letter-spacing:.02em;border-top:1px solid #444740;padding-top:12px;color:var(--muted)}
@@ -46,13 +46,14 @@ a:not(.frame):active,button:active{filter:brightness(.7)}
 .below a,button,.below label[for=map]{padding:0 16px;min-height:44px}
 p{color:var(--muted);margin:14px 0 20px}
 kbd{font:700 15px monospace;color:var(--text)}
+@media(max-width:680px){h1{font-size:clamp(22px,7vw,28px)}header small{display:grid;justify-items:end;white-space:nowrap}header code{margin:0}}
 @media(max-width:680px) and (min-width:341px){body{width:320px;margin-left:round(down,50vw - 160px,1px);padding:24px 0}}
 @media(max-width:360px){nav>*{font-size:12px}}
 @media(max-height:500px) and (orientation:landscape){body{width:min(94vw,102svh);padding:4px 0}header{display:none}.modes{margin-bottom:6px}.modes label{min-height:32px}nav{margin:6px 0}}
 </style>
 </head>
 <body>
-<header><h1>Hangar</h1><small><code>E1M1</code> 320 × 200</small></header>
+<header><h1>Doom in a Font</h1><small><code>E1M1</code> 320 × 200</small></header>
 <main>
 <input type="radio" name="mode" id="touch" class="toggle" checked>
 <input type="radio" name="mode" id="type" class="toggle">

@@ -1,6 +1,6 @@
-# Hangar · E1M1
+# Doom in a Font
 
-**[Play Hangar](https://jaderdias.github.io/doom-ttf/)**
+**[Play Doom in a Font](https://jaderdias.github.io/doom-ttf/)**
 
 Explore the starting room of DOOM’s first level in an OpenType color font. The page opens directly in touch mode and works with JavaScript disabled.
 
@@ -21,7 +21,7 @@ The demo freezes the room at one moment. It has 208 first-person views across 13
 
 ## How it works
 
-The [Hangar workflow](https://github.com/JaderDias/doom-ttf/actions/workflows/hangar.yml) requests four byte ranges from a fixed revision of the shareware IWAD. The downloader checks the response ranges and SHA-256 digests. It skips audio, executables and the remaining levels.
+The [build workflow](https://github.com/JaderDias/doom-ttf/actions/workflows/hangar.yml) requests four byte ranges from a fixed revision of the shareware IWAD. The downloader checks the response ranges and SHA-256 digests. It skips audio, executables and the remaining levels.
 
 A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler encodes them as color glyphs. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the same font.
 
@@ -29,7 +29,7 @@ Each build compares all scenes and maps with the engine frames at native size, t
 
 Only main publishes to Pages. The site contains a single HTML file with the web font embedded. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
 
-## Build Hangar locally
+## Build locally
 
 Use Python 3.12, Git, Make, GCC and `python -m pip install -r requirements.txt`. From the repository root, run the commands below with your shareware v1.9 archive outside the checkout. You can also pass a path to DOOM1.WAD or use `--download` in place of `../doom95.zip` for the same verified download as CI.
 

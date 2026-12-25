@@ -21,7 +21,8 @@ with sync_playwright() as pw:
             print('Content Security Policy prevented a resource from loading.')
     page.on('console', diagnostic)
     page.goto(target, timeout=60000)
-    assert page.title() == 'Hangar · E1M1'
+    assert page.title() == 'Doom in a Font'
+    assert page.locator('h1').inner_text() == 'Doom in a Font'
     assert page.locator('script').count() == 0
     page.evaluate("document.fonts.load('200px Hangar', 'x').then(faces => faces.length)")
     page.evaluate('document.fonts.ready')
