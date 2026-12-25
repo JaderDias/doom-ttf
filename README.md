@@ -23,7 +23,7 @@ The demo freezes the room at one moment. It has 208 first-person views across 13
 
 The [build workflow](https://github.com/JaderDias/doom-ttf/actions/workflows/hangar.yml) requests four byte ranges from a fixed revision of the shareware IWAD. The downloader checks the response ranges and SHA-256 digests. It skips audio, executables and the remaining levels.
 
-A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler draws the room, pistol and HUD as stacked color glyphs. It reuses identical pistol poses and status bars. A small C++ helper encodes pixel runs into TrueType outlines at build time. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the same font.
+A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler draws the room, pistol and HUD as stacked color glyphs. It reuses identical pistol poses and status bars. It groups room pixels by their normal and muzzle-flash color pair so both lighting states can paint the same outlines with different colors. A small C++ helper encodes pixel runs into TrueType outlines at build time. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the same font.
 
 Each build compares all scenes and maps with the engine frames at native size, then tests touch and typing with scripts disabled. Browser scaling and antialiasing can affect the displayed pixels.
 
