@@ -1,11 +1,6 @@
 __pycache__/
 .venv/
 *.pyc
-ForgeAtlas.ttf
-ForgeAtlas.ttf.xz
-ForgeAtlas.woff2
-ForgeAtlas.html
-/route
 *.wad
 *.WAD
 doom95.zip

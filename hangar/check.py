@@ -21,9 +21,9 @@ def verify(out):
             raise AssertionError(f'{route[:20]} changed {count} of 64000 pixels')
         return image
 
-    for route, frame, atlas in zip(PATHS.values(), frames, maps):
+    for route, frame, map_frame in zip(PATHS.values(), frames, maps):
         image = compare(route, frame)
-        compare(route+'m', atlas)
+        compare(route+'m', map_frame)
         if route == 'x':
             image.save(out/'Hangar.png')
     compare('x'+'ad'*5000+'W', frames[list(PATHS).index(move(START, 'w'))])

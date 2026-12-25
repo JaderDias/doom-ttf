@@ -7,7 +7,7 @@ from fontTools.otlLib.builder import (
 from fontTools.ttLib.tables import otTables as ot
 
 
-def compile_game(font, states, names, move, keys, *, map_layers=None):
+def compile_game(font, states, names, move, keys, *, map_layers):
     order = font.getReverseGlyphMap()
     # Install DFLT/rlig, then supply the lookup objects directly.
     addOpenTypeFeaturesFromString(font, 'feature rlig { sub g0 w by g0; } rlig;')
@@ -40,19 +40,15 @@ def compile_game(font, states, names, move, keys, *, map_layers=None):
     overlays = {}
     rules = []
     for i, t in enumerate(states):
-        scene, atlas = names[t], 'v' + str(i)
-        frames.extend([scene, atlas])
-        if map_layers is None:
-            x, y, d, mask = t
-            overlays[atlas] = ['base'+str(mask), 'ptr'+str((y*19+x)*4+d)]
-        else:
-            overlays[atlas] = map_layers[t]
+        scene, map_glyph = names[t], 'v' + str(i)
+        frames.extend([scene, map_glyph])
+        overlays[map_glyph] = map_layers[t]
         transitions = {k: names[move(t, k)] for k in keys}
-        transitions.update(m=atlas, resume=scene)
+        transitions.update(m=map_glyph, resume=scene)
         sub = register([buildSingleSubstSubtable(transitions)], extension=True)
         if i == 0:
             initial = sub
-        rules.append(context([scene, atlas], commands, None, sub))
+        rules.append(context([scene, map_glyph], commands, None, sub))
 
     # Process one command at a time. The preceding glyph has already been
     # rewritten, so this single pass handles any length within the same run.

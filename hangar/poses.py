@@ -43,8 +43,8 @@ NAMES = {pose: 'g'+str(i) for i, pose in enumerate(PATHS)}
 
 
 def capture(out):
-    commands = ''.join('%d %d %d %d %d\n' % (*pose, atlas)
-                       for atlas in (0, 1) for pose in PATHS)
+    commands = ''.join('%d %d %d %d %d\n' % (*pose, show_map)
+                       for show_map in (0, 1) for pose in PATHS)
     subprocess.run(['./capture', '-iwad', 'doom1.wad', '-nosound', '-warp',
                     '1', '1', '-skill', '3', '-config', 'config.cfg'],
                    cwd=out, env={**os.environ, 'HOME': str(out.resolve())},

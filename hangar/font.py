@@ -11,7 +11,6 @@ from fontTools.ttLib import TTFont, woff2, newTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 from poses import KEYS, PATHS, NAMES, move
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shaping import compile_game
 
 
@@ -83,20 +82,20 @@ def build(out):
     # Split the automap and HUD to reuse each status bar across many
     # directions and keep the COLR v0 layer index below 65536.
     cached_maps, cached_huds, overlays = {}, {}, {}
-    for i, (pose, atlas) in enumerate(zip(PATHS, maps)):
+    for i, (pose, map_frame) in enumerate(zip(PATHS, maps)):
         glyphs['v'+str(i)] = outline([])
-        top, bottom = atlas[:168].tobytes(), atlas[168:].tobytes()
+        top, bottom = map_frame[:168].tobytes(), map_frame[168:].tobytes()
         if top not in cached_maps:
             name = 'map'+str(i)
             cached_maps[top] = name
             glyphs[name] = outline([(0, 0, 320, 168)])
-            layers[name] = encode(atlas[:168], 0)
+            layers[name] = encode(map_frame[:168], 0)
         if bottom not in cached_huds:
             name = 'hud'+str(i)
             cached_huds[bottom] = name
             glyphs[name] = outline([(0, 168, 320, 200)])
             if bottom not in bars:
-                bars[bottom] = encode(atlas[168:], 168)
+                bars[bottom] = encode(map_frame[168:], 168)
             layers[name] = bars[bottom]
         overlays[pose] = [cached_maps[top], cached_huds[bottom]]
     assert len(glyphs) < 65536 and sum(map(len, layers.values())) < 65536
