@@ -10,7 +10,7 @@ from fontTools.ttLib import TTFont, woff2, newTable
 from fontTools.ttLib.tables._g_l_y_f import Glyph
 from fontTools.ttLib.tables.ttProgram import Program
 
-from lighting import pair_colors, paint
+from lighting import pair_colors, fit
 from planes import CLEAR, Encoder
 from poses import KEYS, PATHS, NAMES, move
 from shaping import compile_game
@@ -58,19 +58,20 @@ class Artwork:
 
 def scenes(art, frames, masks):
     index = {pose: i for i, pose in enumerate(PATHS)}
-    stacks = {}
+    pairs, overlays = {}, {}
     for pose, i in index.items():
         if pose[-1]:
             continue
         fired = (*pose[:3], 1)
         j = index[fired]
         labels = pair_colors(frames[i, :168], frames[j, :168], masks[i], masks[j])
-        normal, flash = paint(art, labels)
-        for state, k, room in [(pose, i, normal), (fired, j, flash)]:
+        pairs[pose[:3]] = labels
+        for state, k in [(pose, i), (fired, j)]:
             view = frames[k, :168].astype(np.uint32)
             weapon = art.shared(np.where(masks[k], view, CLEAR), opaque=False)
-            stacks[state] = [room, weapon, art.hud(frames[k])]
-    return stacks
+            overlays[state] = [weapon, art.hud(frames[k])]
+    rooms = fit(art, pairs)
+    return {pose: rooms[pose] + overlays[pose] for pose in index}
 
 
 def build(out):
@@ -78,9 +79,9 @@ def build(out):
     masks = np.fromfile(out/'weapon.bin', np.bool_).reshape(len(PATHS), 168, 320)
     palette = np.fromfile(out/'palette.rgb', np.uint8).reshape(256, 3)
     art = Artwork(Encoder())
-    views = scenes(art, frames, masks)
     overlays = {pose: [art.shared(frame[:168]), art.hud(frame)]
                 for pose, frame in zip(PATHS, maps, strict=True)}
+    views = scenes(art, frames, masks)
     count = sum(map(len, art.layers.values()))
     print(f'{len(views)} views, {len(art.raw)} glyphs, {count} layer records.', flush=True)
     if max(len(art.raw), count) > 65535:

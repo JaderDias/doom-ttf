@@ -5,7 +5,7 @@ import os
 import subprocess
 
 START = (0, 0, 0, 0)
-LOCATIONS = {(x, y) for x in (-1, 0, 1) for y in range(4)} | {(0, 4)}
+LOCATIONS = {(x, y) for x in (-1, 0, 1) for y in range(8)} | {(-2, 2), (2, 2)}
 VECTORS = ((0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1))
 KEYS = 'wasdf'
 

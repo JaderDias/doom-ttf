@@ -46,6 +46,19 @@ with sync_playwright() as pw:
     page.wait_for_url('**#g1')
     forward = frame.screenshot()
     assert first != forward
+    # Walk beyond the original four-step boundary, then back up across it.
+    for distance in range(2, 8):
+        frame.tap()
+        route = 'x' + 'w' * distance
+        page.locator(f'.frame[data-view="{route}"]:visible').wait_for()
+    assert frame.get_attribute('href') is None
+    assert page.locator('nav .w:visible').get_attribute('aria-disabled') == 'true'
+    for distance in range(6, 0, -1):
+        page.locator('nav a.s:visible').tap()
+        route = 'x' + 'w' * distance
+        page.locator(f'.frame[data-view="{route}"]:visible').wait_for()
+    page.wait_for_url('**#g1')
+    assert frame.screenshot() == forward
     page.locator('a.f:visible').tap()
     page.locator('a.f:visible', has_text='Lower').wait_for()
     assert frame.screenshot() != forward

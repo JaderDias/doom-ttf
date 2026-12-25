@@ -2,7 +2,7 @@
 from base64 import b64encode
 from pathlib import Path
 import sys
-from poses import NAMES, PATHS, START, move
+from poses import NAMES, PATHS, LOCATIONS, START, move
 
 BUTTONS = [('a', 'Left'), ('w', 'Forward'), ('d', 'Right'), ('s', 'Back'), ('f', 'Fire')]
 
@@ -32,6 +32,7 @@ def render(out):
     template = Path(__file__).with_name('viewer.html').read_text()
     panels = ''.join(panel(pose) for pose in [*list(PATHS)[1:], START])
     page = template.replace('PANELS', panels).replace('FONTDATA', data)
+    page = page.replace('POSITION_COUNT', str(len(LOCATIONS))).replace('VIEW_COUNT', str(len(PATHS)))
     (out/'Hangar.html').write_text(page)
 
 
