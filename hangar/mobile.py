@@ -4,7 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from threading import Thread
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from pathlib import Path
 from PIL import Image
 import sys
@@ -20,8 +20,9 @@ if not target.startswith('https://'):
     target = f'http://127.0.0.1:{httpd.server_port}/'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
-    page = browser.new_page(viewport={'width': 375, 'height': 667}, is_mobile=True,
-                            has_touch=True, java_script_enabled=False)
+    phone = dict(viewport={'width': 375, 'height': 667}, is_mobile=True,
+                 has_touch=True, java_script_enabled=False)
+    page = browser.new_page(**phone)
     page.set_default_timeout(30000)
     requests = []
 
@@ -31,11 +32,18 @@ with sync_playwright() as pw:
 
     def ready(name):
         # Wait for the CSS-selected face without requesting an unused font.
+        page.evaluate("document.body.offsetWidth")
         page.evaluate("document.fonts.ready")
         assert page.evaluate("(name) => [...document.fonts].some("
                              "f => f.family === name && f.status === 'loaded')", name), (name, requests)
 
+    def select_palette(option, face):
+        page.locator(f'label[for={option}]').tap()
+        assert page.locator('#'+option).is_checked()
+        ready(face)
+
     page.on('request', track)
+
     def diagnostic(message):
         # Log sanitizer errors without logging the data URI.
         if 'OTS parsing error' in message.text:
@@ -47,6 +55,7 @@ with sync_playwright() as pw:
     assert page.title() == 'Doom in a Font'
     assert page.locator('h1').inner_text() == 'Doom in a Font'
     assert page.locator('script').count() == 0
+    assert page.locator('#full').is_checked()
     ready('Entrance')
     assert requests == ['Entrance'], requests
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -60,7 +69,8 @@ with sync_playwright() as pw:
     assert (box['width'], box['height']) == (320, 200), box
     assert len(set(scene.tobytes()[::3])) > 20, 'Expected a color scene'
     page.locator('label[for=map]').tap()
-    assert frame.screenshot() != first
+    full_map = frame.screenshot()
+    assert full_map != first
     page.locator('label[for=map]').tap()
     assert frame.screenshot() == first
     assert frame.get_attribute('href') == '#g1'
@@ -114,6 +124,51 @@ with sync_playwright() as pw:
     assert entry.screenshot() == typed
     entry.fill('x'+'w'*7)
     assert entry.screenshot() != typed
-    print('Fonts requested in order', requests)
+    # Changing the palette must keep both the text and the touch history.
+    commands = entry.input_value()
+    full_text = entry.screenshot()
+    select_palette('reduced', 'HangarReduced')
+    assert entry.input_value() == commands
+    assert entry.screenshot() != full_text
+    select_palette('full', 'Hangar')
+    assert entry.input_value() == commands
+    assert entry.screenshot() == full_text
+    print('Full-color start and typing requests', requests)
+
+    # A cold start through the reduced URL should skip the full-color files.
+    page.close()
+    requests.clear()
+    page = browser.new_page(**phone)
+    page.set_default_timeout(30000)
+    page.on('request', track)
+    page.on('console', diagnostic)
+    page.goto(urljoin(target, 'reduced.html'), timeout=60000)
+    assert page.locator('#reduced').is_checked()
+    ready('EntranceReduced')
+    assert requests == ['EntranceReduced'], requests
+    frame = page.locator('.frame:visible')
+    assert frame.screenshot() != first
+    page.locator('label[for=map]').tap()
+    assert frame.screenshot() == full_map
+    page.locator('label[for=map]').tap()
+    for distance in range(1, 5):
+        frame.tap()
+        route = 'x' + 'w' * distance
+        page.locator(f'.frame[data-view="{route}"]:visible').wait_for()
+    ready('HallReduced')
+    assert requests == ['EntranceReduced', 'HallReduced'], requests
+    page.locator('a.f:visible').tap()
+    page.locator('a.f:visible', has_text='Lower').wait_for()
+    shot = frame.screenshot()
+    position = page.url
+    select_palette('full', 'Hall')
+    assert page.url == position and frame.screenshot() != shot
+    select_palette('reduced', 'HallReduced')
+    assert page.url == position and frame.screenshot() == shot
+    page.get_by_text('Reset', exact=True).tap()
+    page.wait_for_url('**#g0')
+    select_palette('full', 'Entrance')
+    assert frame.screenshot() == first
+    print('Reduced-color start and switching requests', requests)
     browser.close()
     print('Mobile Chrome passed with page scripts disabled.')

@@ -1,8 +1,10 @@
 # Doom in a Font
 
-**[Play Doom in a Font](https://jaderdias.github.io/doom-ttf/)**
+**[Play in full color](https://jaderdias.github.io/doom-ttf/)** · [Start in reduced color](https://jaderdias.github.io/doom-ttf/reduced.html)
 
 Explore the starting room of DOOM’s first level in an OpenType color font. The page opens directly in touch mode and works with JavaScript disabled.
+
+**Full color** is the default. Choose **Reduced color** for smaller font downloads. Both modes use the same 320 × 200 scenes. Switching preserves your position, automap and typed commands. To save data from the first view, open the reduced-color link above.
 
 Tap the scene to walk forward. From the start, you can walk seven steps straight ahead. Use **Left** and **Right** to turn in 45° steps. **Automap** shows the walls visible from the 26 available positions, with an arrow marking your location and direction. Dimmed controls mark the edge of the demo.
 
@@ -25,7 +27,7 @@ The [build workflow](https://github.com/JaderDias/doom-ttf/actions/workflows/han
 
 A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler draws the room, pistol and HUD as stacked color glyphs. It reuses identical pistol poses and status bars. It groups room pixels by their normal and muzzle-flash color pair so both lighting states can paint the same outlines with different colors. A small C++ helper encodes pixel runs into TrueType outlines at build time. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the active regional font.
 
-Each build compares all scenes and maps with the engine frames at native size, then tests touch and typing with scripts disabled. Browser scaling and antialiasing can affect the displayed pixels.
+Full color preserves the engine palette. Reduced color groups similar room shades with at most eight levels of difference per RGB channel. Both retain the original pistol, status bar and automap colors. Each build checks both sets of frames at native size, then tests touch, typing and palette changes with scripts disabled. Browser scaling and antialiasing can affect the displayed pixels.
 
 The compiler measures the glyph and color layer counts before committing a layout to the font. When sharing all color pairs would overflow a 16-bit count, it shares the most common pairs and paints rarer pixels independently for each lighting state. This changes storage only. Every pixel is still checked.
 
@@ -33,7 +35,7 @@ For each area and direction, the build also tries a common background and transp
 
 The last optimization tries repeated projected shapes as TrueType composite glyphs. It checks each transformed point, compresses both versions and keeps the smaller WOFF2 independently for each font. Perspective and visibility are still determined by the engine at build time. The font handles exact translations and scale changes where possible.
 
-Only main publishes to Pages. The site starts with the Entrance font. Walking four steps forward brings the Hall into view and loads its font. Each face has the complete movement rules and only its own area's artwork. The typing field loads a separate Hangar font with all 26 positions so you can cross the boundary in the middle of a command string. CSS and ordinary links handle these changes without scripts. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
+Only main publishes to Pages. The site starts with the Entrance font. Walking four steps forward brings the Hall into view and loads its font. Each regional face has the complete movement rules and only its own area’s artwork. Only the selected palette loads. The typing field loads a separate Hangar font with all 26 positions so you can cross the boundary in the middle of a command string. CSS and ordinary links handle these changes without scripts. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
 
 ## Build locally
 
@@ -50,4 +52,4 @@ python hangar/check.py hangar-out
 python hangar/viewer.py hangar-out
 ```
 
-Open hangar-out/Hangar.html locally for touch or keyboard controls. It embeds the web font and runs without JavaScript or a network connection. The same directory contains Hangar.ttf and Hangar.woff2. The site subdirectory contains index.html and the three on-demand fonts. To test the same site locally in mobile emulation, install Playwright and Chrome and run `python hangar/mobile.py hangar-out`.
+Open hangar-out/Hangar.html locally for touch or keyboard controls. It embeds both palettes and runs without JavaScript or a network connection. The same directory contains Hangar.ttf and Hangar.woff2. The site subdirectory contains index.html, reduced.html and six on-demand fonts. To test the same site locally in mobile emulation, install Playwright and Chrome and run `python hangar/mobile.py hangar-out`.

@@ -42,9 +42,9 @@ class Plan:
         for data, a, b in self.records:
             name = art.add(data)
             if a is not None:
-                stacks[0].append((name, a))
+                stacks[0].append((name, art.room_offset + a))
             if b is not None:
-                stacks[1].append((name, b))
+                stacks[1].append((name, art.room_offset + b))
         return [art.component(stack) if stack else None for stack in stacks]
 
 

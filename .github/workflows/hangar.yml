@@ -38,7 +38,7 @@ jobs:
         run: |
           bash hangar/engine.sh engine/doomgeneric "$RUNNER_TEMP/hangar"
           python hangar/poses.py "$RUNNER_TEMP/hangar"
-      - name: Compile the font and compare every pixel
+      - name: Compile both palettes and compare every pixel
         run: |
           python -m pip install -r requirements.txt
           python hangar/font.py "$RUNNER_TEMP/hangar"
@@ -48,13 +48,13 @@ jobs:
           python -m pip install playwright
           python hangar/viewer.py "$RUNNER_TEMP/hangar"
           python hangar/mobile.py "$RUNNER_TEMP/hangar"
-      - name: Stage the tested viewer and its three web fonts
+      - name: Stage both entry pages and their six web fonts
         id: stage
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           mkdir "$RUNNER_TEMP/site"
-          cp "$RUNNER_TEMP/hangar/site/index.html" "$RUNNER_TEMP/hangar/site/"*.woff2 "$RUNNER_TEMP/site/"
-          test "$(find "$RUNNER_TEMP/site" -type f | wc -l)" -eq 4
+          cp "$RUNNER_TEMP/hangar/site/"{index,reduced}.html "$RUNNER_TEMP/hangar/site/"*.woff2 "$RUNNER_TEMP/site/"
+          test "$(find "$RUNNER_TEMP/site" -type f | wc -l)" -eq 8
           echo "viewer_sha=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
