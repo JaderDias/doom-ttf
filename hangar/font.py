@@ -13,6 +13,7 @@ from fontTools.ttLib.tables.ttProgram import Program
 
 from lighting import pair_colors, fit
 from planes import CLEAR, Encoder
+from perspective import reuse_projections
 from poses import FONTS, KEYS, PATHS, NAMES, includes, move
 from shaping import compile_game
 
@@ -123,6 +124,13 @@ def build(out, family):
         table.program.fromAssembly(['PUSHB[ ] 0', 'POP[ ]'])
     font['maxp'].maxStackElements = 1
     font.save(out/(family+'.ttf'))
+    # The unmodified font is also the control for this exact input. Both
+    # candidates use the same timestamp and compression settings.
+    font.recalcTimestamp = False
+    if reuse_projections(font, art.raw, family):
+        font.save(out/(family+'-projected.ttf'))
+        return True
+    return False
 
 
 def compress(out, family):
@@ -130,12 +138,23 @@ def compress(out, family):
         font.flavor = 'woff2'
         font.flavorData = woff2.WOFF2FlavorData(transformedTables=set())
         font.save(out/(family+'.woff2'))
-    print(family, 'WOFF2 bytes', (out/(family+'.woff2')).stat().st_size, flush=True)
+    return (out/(family+'.woff2')).stat().st_size
 
 
 def compile_face(folder, family):
-    build(folder, family)
-    compress(folder, family)
+    has_alternative = build(folder, family)
+    plain = compress(folder, family)
+    candidate = family+'-projected'
+    if has_alternative:
+        size = compress(folder, candidate)
+        print(f'{family} WOFF2 comparison, plain {plain}, projected {size}.', flush=True)
+        for suffix in ('.ttf', '.woff2'):
+            trial = folder/(candidate+suffix)
+            if size < plain:
+                trial.replace(folder/(family+suffix))
+            else:
+                trial.unlink()
+    print(family, 'WOFF2 bytes', (folder/(family+'.woff2')).stat().st_size, flush=True)
 
 
 if __name__ == '__main__':
