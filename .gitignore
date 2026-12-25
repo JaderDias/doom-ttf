@@ -2,3 +2,7 @@ __pycache__/
 .venv/
 *.pyc
 ForgeAtlas.ttf
+ForgeAtlas.ttf.xz
+ForgeAtlas.woff2
+ForgeAtlas.html
+/route

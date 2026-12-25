@@ -1,4 +1,4 @@
-fonttools
+fonttools==4.61.1
 numpy
 Pillow
 Brotli
