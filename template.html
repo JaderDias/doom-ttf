@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Forge Atlas</title>
+<style>@font-face{font-family:vault;src:url(data:font/ttf;base64,FONTDATA)}
+*{box-sizing:border-box}body{background:#100e0d;color:#e8efe7;font:15px monospace;margin:4vh auto;width:min(94vw,110vh,920px)}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}h1{font:bold clamp(24px,5vw,48px) sans-serif;letter-spacing:-.05em;margin:0}span,small{color:#ffad59}p{line-height:1.55}main{font:62.5cqw/1 vault;white-space:pre;letter-spacing:normal;background:#151e38}section{container-type:inline-size;outline:1px solid #695646}nav{margin:18px 0;flex-wrap:wrap}button{flex:auto;font:bold 14px monospace;background:#332d29;border:0;border-bottom:3px solid #695646;color:inherit;padding:13px 8px;cursor:pointer}button:hover,button:active{color:#ffad59;background:#504339}button[data-k=f]{background:#ffad59;color:#11967}footer{color:#caba9e;font-size:12px}output{overflow-wrap:anywhere;letter-spacing:1px;flex:1}small{white-space:nowrap}#mode{background:#56cafa;color:#060708}main{overflow:hidden;height:62.5cqw}button{touch-action:manipulation;min-height:44px} @media(max-width:600px){body{margin:12px auto}nav{display:grid;grid-template-columns:repeat(3,1fr)}button{font-size:13px}#mode{grid-column:span 2}p{font-size:13px}} </style>
+<header><h1>FORGE ATLAS</h1><span>02 / FOUNDRY</span></header>
+<p>Follow the green arrow. Face each orange drone down a clear corridor and fire. Clear both to unlock the yellow exit in the north.</p>
+<section><main id="screen">xm</main></section>
+<nav><button id="mode" data-k=m>M · 3D view</button><button data-k=a>A ↶ Left</button><button data-k=w>W ↑ Move</button><button data-k=s>S ↓ Back</button><button data-k=d>D ↷ Right</button><button data-k=f>F Fire</button><button data-k=backspace>⌫ Undo</button><button data-k=r>R Reset</button></nav>
+<footer>FONT INPUT <output>xm</output><small>0 / 96</small></footer>
+<script>
+let str='x',map=true;function type(k){
+if(k=='m')map=!map;else if(k=='r')str='x';else if(k=='backspace')str=str.slice(0,-1)||'x';else if('wasdf'.includes(k)&&k.length==1&&str.length<=96)str+=k;
+document.querySelector('main').textContent=document.querySelector('output').textContent=str+(map?'m':'');
+document.querySelector('#mode').textContent=map?'M · 3D view':'M · Map';
+document.querySelector('small').textContent=str.length-1+' / 96'}
+document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)type(e.key.toLowerCase())}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>type(b.dataset.k))
+</script>
