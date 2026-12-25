@@ -5,8 +5,9 @@ from PIL import Image
 import sys
 from playwright.sync_api import sync_playwright
 
-html = Path(sys.argv[1])/'Hangar.html'
-assert '<script' not in html.read_text().lower()
+target = sys.argv[1]
+if not target.startswith('https://'):
+    target = (Path(target)/'Hangar.html').resolve().as_uri()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page(viewport={'width': 375, 'height': 667}, is_mobile=True,
@@ -19,7 +20,9 @@ with sync_playwright() as pw:
         if 'Content Security Policy' in message.text:
             print('Content Security Policy prevented a resource from loading.')
     page.on('console', diagnostic)
-    page.goto(html.resolve().as_uri())
+    page.goto(target, timeout=60000)
+    assert page.title() == 'Hangar · E1M1'
+    assert page.locator('script').count() == 0
     page.evaluate("document.fonts.load('200px Hangar', 'x').then(faces => faces.length)")
     page.evaluate('document.fonts.ready')
     assert page.evaluate("document.fonts.check('200px Hangar', 'x')")

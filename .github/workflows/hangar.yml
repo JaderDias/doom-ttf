@@ -1,9 +1,10 @@
-name: Check Hangar
+name: Build and publish Hangar
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
     paths:
       - 'hangar/**'
       - 'shaping.py'
@@ -17,6 +18,8 @@ jobs:
   hangar:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
+    outputs:
+      viewer_sha: ${{ steps.stage.outputs.viewer_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +49,69 @@ jobs:
           python -m pip install playwright
           python hangar/viewer.py "$RUNNER_TEMP/hangar"
           python hangar/mobile.py "$RUNNER_TEMP/hangar"
+      - name: Stage only the self-contained Hangar viewer
+        id: stage
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          cp "$RUNNER_TEMP/hangar/Hangar.html" "$RUNNER_TEMP/site/index.html"
+          echo "viewer_sha=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/site
       - name: Remove temporary assets and builds
         if: always()
-        run: rm -rf "$RUNNER_TEMP/hangar"
+        run: rm -rf "$RUNNER_TEMP/hangar" "$RUNNER_TEMP/site"
+
+  deploy:
+    needs: hangar
+    outputs:
+      site_url: ${{ steps.deployment.outputs.page_url }}
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy the verified game
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify that Pages serves the exact tested viewer
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          VIEWER_SHA: ${{ needs.hangar.outputs.viewer_sha }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 30 --compressed "$SITE_URL" -o published.html &&
+               echo "$VIEWER_SHA  published.html" | sha256sum --check -; then
+              echo "Pages is serving the tested Hangar build."
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Play the public game in mobile Chrome with JavaScript disabled
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.site_url }}
+        run: |
+          python -m pip install playwright Pillow
+          python hangar/mobile.py "$SITE_URL"
