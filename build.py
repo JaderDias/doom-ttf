@@ -1,41 +1,14 @@
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.colorLib.builder import buildCOLR,buildCPAL
-from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
-from fontTools.ttLib.tables import otTables as ot
 from PIL import Image,ImageDraw,ImageFont
-import numpy as np, base64,copy,itertools
+import numpy as np, copy,itertools
 from pathlib import Path
 palette='0d0909 201919 38302b 554b40 786c58 ab9c7d ffeec5 506337 b5ff51 7b110b ff3920 ff8d1b ffda67 432019 783721 ac5c32 231f20 39383a 575657 83817a c3bdb0 40100a b52310 f36b30'.split()
 from level import *
 from chart import *
 palette+=extra
-dirs=[(0,-1),(1,0),(0,1),(-1,0)]
-start=(7,15,0,0)
-keys='wad sf'.replace(' ','')
-def move(t,k):
- x,y,d,m=t
- if (x,y)==goal:return t
- dx,dy=dirs[d]
- if k in 'ad':d=(d+(1 if k=='d' else -1))%4
- elif k=='f':
-  i,j=x+dx,y+dy
-  while grid[j][i]!='#':
-   if (i,j) in bots and not m>>bots.index((i,j))&1:
-    m|=1<<bots.index((i,j));break
-   i+=dx;j+=dy
- else:
-  z=1 if k=='w' else -1
-  p=(x+dx*z,y+dy*z)
-  if grid[p[1]][p[0]]!='#' and (p not in bots or m>>bots.index(p)&1) and (p!=goal or m==3):x,y=p
- return x,y,d,m
-paths={start:'x'}
-states=[start]
-for t in states:
- for k in keys:
-  u=move(t,k)
-  if u not in paths:states.append(u);paths[u]=paths[t]+k
-names={t:'g'+str(i) for i,t in enumerate(states)}
+from game import dirs, keys, states, names, move, paths
 W,H=192,120
 from functools import lru_cache
 @lru_cache(None)
@@ -165,7 +138,7 @@ def view(t):
  if (x,y)==goal:
   box(12,30,179,76,0);label(96,47,'SIGNAL CLEAR',8,19);label(96,65,'EXTRACTION COMPLETE',6)
  return im
-glyphs={n:TTGlyphPen(None).glyph() for n in ['.notdef','m',*keys,*names.values(),*['v'+str(i) for i in range(len(states))]]}
+glyphs={n:TTGlyphPen(None).glyph() for n in ['.notdef','m','silent','resume',*keys,*names.values(),*['v'+str(i) for i in range(len(states))]]}
 layers={};cache={}
 def encode(im,scale=10,base=True):
  rows={}
@@ -207,40 +180,14 @@ for i,t in enumerate(states):
 for n in layers:glyphs.setdefault(n,TTGlyphPen(None).glyph())
 print('layers',sum(map(len,layers.values())),flush=True)
 
-fb=FontBuilder(1200,isTTF=True);fb.setupGlyphOrder(list(glyphs));fb.setupCharacterMap({ord(k):k for k in keys}|{120:'g0',109:'m'})
-fb.setupGlyf(glyphs);fb.setupHorizontalMetrics({n:(1920 if n not in keys+"m" and not n.startswith("base") else 0,getattr(g,'xMin',0)) for n,g in glyphs.items()})
+fb=FontBuilder(1200,isTTF=True);fb.setupGlyphOrder(list(glyphs));fb.setupCharacterMap({ord(ch): ('g0' if k=='x' else k) for k in keys+'mx' for ch in (k,k.upper())})
+fb.setupGlyf(glyphs);fb.setupHorizontalMetrics({n:(1920 if n not in (*keys,"m","silent","resume") and not n.startswith("base") else 0,getattr(g,'xMin',0)) for n,g in glyphs.items()})
 fb.setupHorizontalHeader(ascent=1200,descent=0);fb.setupNameTable(dict(familyName='Forge Atlas',styleName='Regular',psName='ForgeAtlas-Regular',fullName='Forge Atlas Regular'))
 fb.setupOS2(sTypoAscender=1200,sTypoDescender=0,usWinAscent=1200,usWinDescent=0);fb.setupPost()
 font=fb.font
 font['COLR']=buildCOLR(layers,version=0,glyphMap=font.getReverseGlyphMap());font['CPAL']=buildCPAL([[tuple(v/255 for v in bytes.fromhex(h))+(1.,) for h in palette]])
-from fontTools.otlLib.builder import buildLigatureSubstSubtable,buildLookup
-addOpenTypeFeaturesFromString(font,'feature rlig { sub g0 w by g0; } rlig;')
-table=font['GSUB'].table
-def lookup(mapping):
- chunks=[]
- for i in range(0,len(states),350):
-  entries={}
-  for t in states[i:i+350]:entries.update(mapping(t))
-  chunks.append(buildLigatureSubstSubtable(entries))
- return buildLookup(chunks,extension=True,table="GSUB")
-step=lookup(lambda t:{(names[t],k):names[move(t,k)] for k in keys})
-atlas=lookup(lambda t:{(names[t],'m'):'v'+names[t][1:]})
-from fontTools.otlLib.builder import buildMultipleSubstSubtable
-overlay=buildLookup([buildMultipleSubstSubtable({'v'+str(i):['base'+str(m),'ptr'+str((y*19+x)*4+d)] for i,(x,y,d,m) in enumerate(states)})],extension=True,table="GSUB")
-table.LookupList.Lookup=[step]+[atlas,overlay]
-table.LookupList.LookupCount=3
-f=table.FeatureList.FeatureRecord[0].Feature;f.LookupListIndex=list(range(98));f.LookupCount=98
-# Serialize the step once and alias it under 96 lookup indices.
-import struct
-from fontTools.ttLib.tables.DefaultTable import DefaultTable
-data=font['GSUB'].compile(font)
-off=struct.unpack_from('>H',data,8)[0]
-assert off>max(struct.unpack_from('>HH',data,4))
-count,a,b,c=struct.unpack_from('>4H',data,off)
-assert count==3
-offsets=[a+190]*96+[b+190,c+190]
-font['GSUB']=DefaultTable('GSUB')
-font['GSUB'].data=data[:off]+struct.pack('>99H',98,*offsets)+data[off+8:]
+from shaping import compile_game
+compile_game(font, states, names, move, keys)
 for n,parts in layers.items():glyphs[n]=copy.deepcopy(glyphs[maps[0][0][0]])
 font.save('ForgeAtlas.ttf')
 win=next(paths[t] for t in states if t[:2]==goal)

@@ -1,95 +1,86 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'">
 <title>Forge Atlas · Play the font</title>
 <style>
-@font-face{font-family:Vault;src:url(data:font/ttf;base64,FONTDATA)}
+@font-face{font-family:Vault;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-display:block}
 *{box-sizing:border-box}
-body{margin:0 auto;width:min(94vw,104svh,900px);background:#100e0d;color:#fff4db;font:15px/1.45 monospace;padding:2vh 0}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:root{color-scheme:dark;--amber:#ffaf52;--sky:#70d9ff;--bone:#fff2da}
+body{margin:0 auto;width:min(94vw,102svh,880px);padding:2vh 0;background:#100e0d;color:var(--bone);font:15px/1.45 monospace}
+header,footer,.bar,.tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font:900 clamp(22px,5vw,36px)/1 sans-serif;letter-spacing:-.05em;margin:0}
-header{margin-bottom:14px}small,output{color:#ffb75a}small{white-space:nowrap}
-section{container-type:inline-size;outline:1px solid #695646;background:#080808}
-#screen{font:62.5cqw/1 Vault;height:62.5cqw;overflow:hidden;white-space:pre;letter-spacing:normal}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
-button{color:inherit;font:bold 14px monospace;background:#342e28;min-height:46px;border:0;border-bottom:3px solid #67584b;cursor:pointer;touch-action:manipulation}
-button:hover,button:active{background:#534437}button:focus-visible{outline:2px solid white}
-#mode{color:#69daff}button[data-k=f]{background:#ffad59;color:#14100d;border-color:#bc531e}
-#guide{padding:0 12px;color:#ffbd66}footer{margin-top:16px;border-top:1px solid #504337;padding:12px 0;color:#caba9e;font-size:12px}
-output{overflow-wrap:anywhere;flex:1}p{margin:8px 0}a{color:#67d6fc}
-@media(max-width:600px){button{font-size:12px}body{font-size:13px}.row{align-items:stretch;flex-direction:column}}
-@media(max-height:520px) and (orientation:landscape){body{width:96vw}article{display:grid;grid-template-columns:min(60vw,126svh) 1fr;gap:12px}nav{grid-template-columns:1fr 1fr;margin:0}button{font-size:12px}header{margin-bottom:8px}}
-
-section{position:relative;min-width:0;touch-action:manipulation;cursor:pointer}
-#play{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:10px 32px;background:#ffb052;color:#1b1005;font:900 20px sans-serif;letter-spacing:.04em;border:2px solid #ffe4a0;box-shadow:0 4px #884115,0 6px 24px #100900}
-#play:hover{background:#ffcb78}
-button[data-k=w]{background:#e8dfcd;color:#171311;border-color:#938677}
-button:active{filter:brightness(.7)}
-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
-#guide{white-space:nowrap}
-#hint{color:#ffe0ac}
-@media(max-width:600px){button{min-height:54px;padding:4px 1px;font-size:13px}#play{min-height:46px}nav{gap:5px}}
-@media(max-height:520px) and (orientation:landscape){nav{grid-template-columns:repeat(2,minmax(0,1fr))}button{min-height:40px}}
+header{margin-bottom:14px}
+small,.frame::after{color:var(--amber)}
+a{color:var(--sky)}
+nav a,.bar label,.tools a,.tools label,button{display:grid;place-items:center;min-height:46px;background:#342e28;color:var(--bone);border:0;border-bottom:3px solid #67584b;cursor:pointer;font:bold 14px monospace;text-decoration:none;touch-action:manipulation}
+a:not(.w):hover,button:hover,label:hover{filter:brightness(1.25)}
+:focus-visible{outline:2px solid white}
+.toggle{position:absolute;opacity:0;width:1px;height:1px}
+.bar{margin-bottom:10px;justify-content:start}
+.bar label,.tools>*{flex:1}
+.bar label{background:#211e1a;color:#cbbfae;min-height:40px}
+#touch:checked~.bar [for=touch],#type:checked~.bar [for=type]{border-color:var(--amber);color:var(--amber);background:#3a2b1d}
+#touch:focus-visible~.bar [for=touch],#type:focus-visible~.bar [for=type],#map:focus-visible~.tools [for=map]{outline:2px solid white}
+#type:checked~.touch,#type:checked~.tools,#type:checked~.manual,#touch:checked~form{display:none}
+#screen,form{container-type:inline-size}
+section{display:none;scroll-margin-top:100vh}
+section:target,section:last-child{display:block}
+section:target~section:last-child{display:none}
+.frame,.display{position:relative;background:#080808;outline:1px solid #6b5948}
+.frame::before,#entry{display:block;font:normal 62.5cqw/1 Vault;white-space:pre;letter-spacing:normal;height:62.5cqw;width:100%;overflow:hidden;content:attr(data-view)}
+#map:checked~.touch .frame::before{content:attr(data-map)}
+#g0 .frame::after{content:'▶ PLAY';position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);background:var(--amber);color:#17120c;border:2px solid #ffe7b0;box-shadow:0 4px #884115,0 6px 24px #100900;padding:10px 32px;font:900 20px sans-serif;pointer-events:none}
+#map:checked~.touch #g0 .frame::after{display:none}
+section{position:relative}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+.w{background:#e8dfcd;color:#171311;border-color:#938677}
+.w::before{content:'';position:absolute;top:0;left:0;width:100%;height:62.5cqw;z-index:2}
+.f{background:var(--amber);color:#171311;border-color:#bc531e}
+.tools label{color:var(--sky)}
+#map:checked~.tools label{background:#174051}
+#map:checked~.tools label span,.tools label b{display:none}
+#map:checked~.tools label b{display:block}
+#entry{border:0;border-radius:0;margin:0;padding:0;background:#080808;color:white;caret-color:transparent;appearance:none;text-align:left;min-width:0}
+#entry::placeholder{font:inherit;color:white;opacity:1}
+#entry:focus{outline:2px solid var(--amber)}
+.display label{position:absolute;inset:0;display:grid;place-items:center;cursor:text}
+.display label span{background:var(--amber);color:#15110c;padding:10px 20px;font:bold 16px monospace}
+#entry:focus+label,#entry:not(:placeholder-shown)+label{display:none}
+kbd{font:bold 1em monospace;color:var(--amber)}
+.tools{margin-top:8px}
+footer{color:#caba9e;border-top:1px solid #504337;padding:14px 0;font-size:12px}
+p{margin:12px 0}
+@media(max-width:600px){nav a,.tools a,.tools label,button{font-size:12px;min-height:50px}nav{gap:4px}body{font-size:13px}.bar label{font-size:13px}header{margin-bottom:10px}}
+@media(max-height:520px) and (orientation:landscape){body{width:min(94vw,120svh)}header{display:none}.bar{margin-bottom:5px}.bar label{min-height:32px}nav{margin:6px 0}}
 </style>
+</head>
+<body>
 <header><h1>FORGE ATLAS</h1><small>02 / FOUNDRY</small></header>
-<article>
-<section aria-label="Game"><div id="screen">x</div><button id="play" data-k="w">▶ PLAY</button></section>
-<nav aria-label="Game controls">
-<button data-k="a">↶ Left</button><button data-k="w">↑ Forward</button><button data-k="d">↷ Right</button><button data-k="f">Fire</button>
-<button id="mode" data-k="m">Map</button><button data-k="s">↓ Back</button><button data-k="backspace">⌫ Undo</button><button data-k="r">Reset</button>
-</nav>
-</article>
-<div class="row"><p id="hint" aria-live="polite">Tap Play to take your first step. Tap the scene or Forward to keep moving.</p>
-<button id="guide">Show first shot</button></div>
-<footer>FONT INPUT <output>x</output><small id="count">0 / 96</small></footer>
-<p>Every view is drawn by the font. <a href="https://github.com/JaderDias/doom-ttf">Source and downloads</a></p>
-<script>
-const el=id=>document.getElementById(id);
-let historyText='x',map=false,timer;
-const goal='Face each drone down a corridor and fire. Find the yellow exit on the map.';
-const tips={x:el('hint').textContent,xw:'Tap Forward once more to reach the junction.',xww:'Turn left to face the west corridor.',xwwa:'Go forward five times, then turn right.',xwwawwwww:'Turn right to face the first drone.',xwwawwwwwd:'Tap Fire to shoot the drone.'};
-el('screen').onclick=()=>play(map?'m':'w');
-function show(){
-  el('play').hidden=map||historyText!=='x'||!!timer;
-  if(!timer && historyText.length<97)el('hint').textContent=map?'You are the green arrow. Tap the map to return to the game.':tips[historyText]||goal;
-  el('screen').textContent=document.querySelector('output').textContent=historyText+(map?'m':'');
-  el('mode').textContent=map?'3D view':'Map';
-  el('count').textContent=(historyText.length-1)+' / 96';
-}
-function stop(){
-  clearInterval(timer);timer=null;
-  el('guide').textContent='Show first shot';
-  el('hint').textContent=goal;
-}
-function play(k){
-  stop();
-  if(k==='m')map=!map;
-  else if(k==='r'){historyText='x';map=false}
-  else if(k==='backspace')historyText=historyText.slice(0,-1)||'x';
-  else if(historyText.length<=96)historyText+=k;
-  if(historyText.length===97)el('hint').textContent='Move limit reached. Undo a move or reset.';
-  show();
-}
-document.addEventListener('keydown',e=>{
-  const k=({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase();
-  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!['w','a','s','d','f','m','r','backspace'].includes(k))return;
-  e.preventDefault();play(k);
-});
-document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>play(b.dataset.k));
-el('guide').onclick=()=>{
-  if(timer){stop();show();return}
-  const moves='xwwawwwwwdwwf';
-  let i=1;historyText='x';map=false;show();el('play').hidden=true;
-  el('guide').textContent='Take over';
-  el('hint').textContent='Following the first corridor. Use any control to take over.';
-  timer=setInterval(()=>{
-    historyText+=moves[i++];show();
-    if(i===moves.length){stop();el('hint').textContent='One drone left. Press M to locate it, or R to start over.'}
-  },500);
-};
-document.fonts.load('100px Vault','x').then(fonts=>{
-  if(!fonts.length)throw Error('Missing font');
-}).catch(()=>{el('hint').textContent='The game font could not load. Open this page in Safari or Chrome and reload.'});
-</script>
-</html>
+<main>
+<input class="toggle" type="radio" name="mode" id="touch" checked>
+<input class="toggle" type="radio" name="mode" id="type">
+<div class="bar"><label for="touch">Touch controls</label><label for="type">Type in the font</label></div>
+<input class="toggle" type="checkbox" id="map">
+<div class="touch" id="screen">PANELS</div>
+<div class="tools"><label for="map"><span>Map</span><b>3D view</b></label><a href="#FIRSTSHOT">First shot</a><a href="#g0">Reset</a></div>
+<div class="manual">
+<p>Tap the scene to walk forward. Face each drone and fire, then reach the yellow exit. Use your browser’s Back button to undo a move.</p>
+<p><strong>First shot</strong> jumps to the first drone. Tap <kbd>Fire</kbd> to take it down.</p>
+</div>
+<form autocomplete="off">
+<div class="display">
+<input type="text" id="entry" placeholder="x" aria-label="Game commands" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text">
+<label for="entry"><span>Tap to type</span></label>
+</div>
+<div class="tools"><button type="reset">Clear moves</button></div>
+<p>Type <kbd>wwa</kbd> to walk two steps and turn left. Keep typing without spaces. Use Backspace to undo.</p>
+<p><kbd>W</kbd> forward · <kbd>S</kbd> back · <kbd>A</kbd> left · <kbd>D</kbd> right · <kbd>F</kbd> fire · <kbd>M</kbd> map · <kbd>X</kbd> restart</p>
+<p>Tap <kbd>M</kbd> again or make a move to return to the corridor. Touch and typing modes keep separate games.</p>
+<button type="submit" disabled hidden style="display:none">Submit</button>
+</form>
+</main>
+<footer><span>OpenType · No JavaScript</span><a href="https://github.com/JaderDias/doom-ttf">Source &amp; downloads</a></footer>
+</body></html>

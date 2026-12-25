@@ -1,4 +1,5 @@
-exec(open('build.py').read().split('glyphs={n:')[0])
+from game import keys, states, names, paths, move
+from pathlib import Path
 import ctypes as C
 from fontTools.ttLib import TTFont
 from ctypes.util import find_library
@@ -19,15 +20,25 @@ clear=fn('buffer_reset',None,P)
 def glyph(s):
  clear(buf);add(buf,s.encode(),-1,0,-1);guess(buf);shape(font,buf,None,0)
  n=I();ptr=info(buf,C.byref(n))
- if n.value==2:return (ptr[0],ptr[5])
- assert n.value==1,(s,n.value)
- return ptr[0]
+ visible=[ptr[5*i] for i in range(n.value) if ptr[5*i]!=silent]
+ return visible[0] if len(visible)==1 else tuple(visible)
 f=TTFont('ForgeAtlas.ttf')
+silent=f.getGlyphID('silent')
+assert f['hmtx']['silent'][0]==0
 for i,t in enumerate(states):
  s=paths[t]
  xx,yy,dd,mm=t
  assert glyph(s+'m')==(f.getGlyphID('base'+str(mm)),f.getGlyphID('ptr'+str((yy*19+xx)*4+dd))),s
+ assert glyph(s+'mm')==f.getGlyphID(names[t])
  for k in keys:assert glyph(s+k)==f.getGlyphID(names[move(t,k)]),(s,k)
 win=Path('route').read_text()
-assert glyph('x'+'s'*(97-len(win))+win[1:]+'m')==glyph(win+'m')
-print('passed',len(states)*6,len(win)-1)
+assert glyph('W')==glyph('xw')
+assert glyph('xwmw')==glyph('xww')
+assert glyph('xWWx')==glyph('x')
+for length in (95,96,97,512,10000):
+ # Rotate in pairs. A real route after the long prefix must still work.
+ prefix='x'+'ad'*(length//2)+'s'*(length%2)
+ assert glyph(prefix+win[1:])==glyph(win)
+ assert glyph(prefix+win[1:]+'m')==glyph(win+'m')
+assert glyph(win+'a'*10000)==glyph(win)
+print('Verified',len(states),'states, map toggles, all moves and 10,000-command runs.')

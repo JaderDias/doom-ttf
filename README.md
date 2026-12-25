@@ -1,30 +1,41 @@
 # Forge Atlas
 
-A first-person dungeon crawler in a TrueType color font. Type `x` to play or `xm` to see the automap. The font uses OpenType ligature substitutions to turn a sequence of moves into a scene. The HTML viewer adds keyboard and touch controls.
+[Play online](https://jaderdias.github.io/doom-ttf/) · [TrueType font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.ttf) · [Web font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.woff2)
 
-![Foundry automap](Atlas.png)
+A first-person dungeon crawler in a color font. Both ways to play work with JavaScript disabled.
 
 ![First-person view](Start.png)
 
-## Play
+## Type in the font
 
-[Play Forge Atlas](https://jaderdias.github.io/doom-ttf/) · [TrueType font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.ttf) · [Web font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.woff2)
+Select **Type in the font**, tap the scene and type `wwa` to walk two steps and turn left. In another app, select Forge Atlas and type `xwwa`. Use a single line without spaces, zero tracking and a renderer with required ligatures and COLR v0 support.
 
-Open [Build Forge Atlas](https://github.com/JaderDias/doom-ttf/actions/workflows/build.yml), select a successful run on `main`, and download **ForgeAtlas** under **Artifacts**. Sign in to GitHub to download the ZIP. Extract it and open `ForgeAtlas.html` in a browser. The viewer includes the font and works offline.
+| Key | Action |
+| --- | --- |
+| W / S | Step forward / backward |
+| A / D | Turn left / right |
+| F | Shoot down the corridor |
+| M | Show the map. Type M again or move to return. |
+| X | Start again |
+| Backspace | Undo the last letter |
 
-The same ZIP includes `ForgeAtlas.ttf` and `ForgeAtlas.woff2` for font testers.
+Clear both drones and enter the yellow exit in the north. Copy the underlying text to save a route. The font has no fixed move count. An editor can still break context by splitting the command string into separate shaping runs. Mixing styles, inserting spaces, or letting autocorrect change the text can interrupt play.
 
-Tap **Play** to step forward, then tap the scene or **Forward** to keep walking. On a keyboard use the arrow keys or WASD. Tap Show first shot to restart with a guided opening, then take over with any control. Tap M to switch views. W and S step forward and back, A and D rotate a quarter turn, F fires in a straight line. The red drones block travel until destroyed. Defeat both and walk to the yellow ring in the north. Backspace undoes a command and R resets. The blue rings and stair stripes mark landmarks. They don't block travel. Flooring is decorative. The map always faces north.
+## Touch controls
 
-For a font tester, start with lowercase x. Append up to 96 wasdf commands without spaces. Append m at the end for the corresponding map. Remove that m before adding more commands. Example: xwwm. Use a single text run with zero tracking, required ligatures and COLR v0 color support. The viewer maintains the trailing m automatically. The route file contains a winning string.
+Tap the scene to move or use the controls beneath it. **First shot** jumps in front of the first drone. Press **Fire** to destroy it. Browser Back undoes a change of position. Map is a separate checkbox. Touch and typing have independent progress.
 
-The layout is an adaptation of a top-down map for square grid movement. Corners are beveled on the automap. The 3D view uses grid collision and a local radar. The font stores a precomputed view and map for every reachable state, sharing color layers. The viewer only edits the text input.
+![Foundry automap](Atlas.png)
+
+## How it works
+
+The compiler precomputes each view. In typing mode the OpenType rlig feature reads the previous state glyph and substitutes each command with the next state in a single forward pass. A second pass replaces earlier states with invisible zero-width glyphs. The text stays editable. The last visible output is either a scene or the map and its player marker. The previous limit of 96 successive lookups is gone.
+
+The touch mode uses ordinary HTML fragment links generated from the same transition graph. Each destination displays a short command string in the game font. The CSS selects which room to show. The font draws both modes. The offline page embeds the WOFF2 font and disallows scripts.
 
 ## Build and test
 
-GitHub Actions builds on pushes to main, pull requests and manual runs. The job checks the game transitions with HarfBuzz and verifies the embedded web font before uploading the ZIP. Only main deploys the verified viewer and fonts to GitHub Pages. Generated fonts, the viewer and the winning route stay out of version control.
-
-To reproduce the build on Ubuntu with Python 3.12, run the following from the repository root.
+On Ubuntu with Python 3.12:
 
 ```sh
 sudo apt-get update
@@ -35,4 +46,8 @@ python validate.py
 python viewer.py
 ```
 
-The build also generates `route`, the winning input string. Run `python preview.py` to refresh screenshots. The level is in `level.py`, the automap in `chart.py`, and the raycaster and font compiler in `build.py`.
+Open ForgeAtlas.html locally. The build also writes the shortest winning input to route. To test both modes with Chrome installed, run `python -m pip install playwright` and `python mobile_test.py`.
+
+The level lives in level.py, the transition graph in game.py, the map in chart.py, the scene renderer in build.py and the OpenType rules in shaping.py. Run `python preview.py` to render screenshots.
+
+GitHub Actions builds on pushes to main, pull requests and manual runs. Download **ForgeAtlas** from a successful [build](https://github.com/JaderDias/doom-ttf/actions/workflows/build.yml) for the offline viewer and both fonts. Only main deploys to Pages.
