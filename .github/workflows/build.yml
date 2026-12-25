@@ -43,6 +43,10 @@ jobs:
               for table in ('GSUB', 'COLR', 'CPAL', 'glyf', 'cmap'):
                   assert src.getTableData(table) == web.getTableData(table), table
           PY
+      - name: Test touch controls in mobile Chrome emulation
+        run: |
+          python -m pip install playwright
+          python mobile_test.py
       - uses: actions/upload-artifact@v4
         with:
           name: ForgeAtlas

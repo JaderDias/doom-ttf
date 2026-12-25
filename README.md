@@ -14,7 +14,7 @@ Open [Build Forge Atlas](https://github.com/JaderDias/doom-ttf/actions/workflows
 
 The same ZIP includes `ForgeAtlas.ttf` and `ForgeAtlas.woff2` for font testers.
 
-The first-person demo is playable immediately. Tap Show first shot to restart with a guided opening, then take over with any control. Tap M to switch views. W and S step forward and back, A and D rotate a quarter turn, F fires in a straight line. The red drones block travel until destroyed. Defeat both and walk to the yellow ring in the north. Backspace undoes a command and R resets. The blue rings and stair stripes mark landmarks. They don't block travel. Flooring is decorative. The map always faces north.
+Tap **Play** to step forward, then tap the scene or **Forward** to keep walking. On a keyboard use the arrow keys or WASD. Tap Show first shot to restart with a guided opening, then take over with any control. Tap M to switch views. W and S step forward and back, A and D rotate a quarter turn, F fires in a straight line. The red drones block travel until destroyed. Defeat both and walk to the yellow ring in the north. Backspace undoes a command and R resets. The blue rings and stair stripes mark landmarks. They don't block travel. Flooring is decorative. The map always faces north.
 
 For a font tester, start with lowercase x. Append up to 96 wasdf commands without spaces. Append m at the end for the corresponding map. Remove that m before adding more commands. Example: xwwm. Use a single text run with zero tracking, required ligatures and COLR v0 color support. The viewer maintains the trailing m automatically. The route file contains a winning string.
 
