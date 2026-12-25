@@ -27,9 +27,13 @@ class Artwork:
         self.raw.update({'v'+str(i): b'' for i in range(len(PATHS))})
         self.layers = {}
         self.cache = {}
+        self.outlines = {}
 
     def add(self, data):
+        if data in self.outlines:
+            return self.outlines[data]
         name = 'p'+str(len(self.raw))
+        self.outlines[data] = name
         self.raw[name] = data
         return name
 

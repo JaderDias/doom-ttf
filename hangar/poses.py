@@ -10,6 +10,11 @@ VECTORS = ((0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1))
 KEYS = 'wasdf'
 
 
+def region(pose):
+    """Group cameras on either side of the entrance to the main floor."""
+    return 'Entrance' if pose[1] < 4 else 'Hall'
+
+
 def move(pose, key):
     x, y, d, flash = pose
     if key == 'x':

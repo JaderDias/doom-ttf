@@ -29,6 +29,8 @@ Each build compares all scenes and maps with the engine frames at native size, t
 
 The compiler measures the glyph and color layer counts before committing a layout to the font. When sharing all color pairs would overflow a 16-bit count, it shares the most common pairs and paints rarer pixels independently for each lighting state. This changes storage only. Every pixel is still checked.
 
+For each area and direction, the build also tries a common background and transparent corrections. It estimates the compressed cost of both choices, then reuses a background only when it looks smaller and still fits both font limits. Identical outline bytes share a glyph even across different colors.
+
 Only main publishes to Pages. The site contains a single HTML file with the web font embedded. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
 
 ## Build locally
