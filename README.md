@@ -31,7 +31,7 @@ The compiler measures the glyph and color layer counts before committing a layou
 
 For each area and direction, the build also tries a common background and transparent corrections. It estimates the compressed cost of both choices, then reuses a background only when it looks smaller and still fits both font limits. Identical outline bytes share a glyph even across different colors.
 
-Only main publishes to Pages. The site contains a single HTML file with the web font embedded. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
+Only main publishes to Pages. The site starts with the Entrance font. Walking four steps forward brings the Hall into view and loads its font. Each face has the complete movement rules and only its own area's artwork. The typing field loads a separate Hangar font with all 26 positions so you can cross the boundary in the middle of a command string. CSS and ordinary links handle these changes without scripts. The WAD, intermediate frames and engine stay out of Pages and Git. After deployment, Actions checks the public page against the tested file and plays it in mobile Chrome emulation.
 
 ## Build locally
 
@@ -48,4 +48,4 @@ python hangar/check.py hangar-out
 python hangar/viewer.py hangar-out
 ```
 
-Open hangar-out/Hangar.html locally for touch or keyboard controls. It embeds the web font and runs without JavaScript or a network connection. The same directory contains Hangar.ttf and Hangar.woff2. To run the browser checks, install Playwright and Chrome and run `python hangar/mobile.py hangar-out`.
+Open hangar-out/Hangar.html locally for touch or keyboard controls. It embeds the web font and runs without JavaScript or a network connection. The same directory contains Hangar.ttf and Hangar.woff2. The site subdirectory contains index.html and the three on-demand fonts. To test the same site locally in mobile emulation, install Playwright and Chrome and run `python hangar/mobile.py hangar-out`.

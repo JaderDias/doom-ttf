@@ -1,4 +1,5 @@
 """Lossless indexed frame to COLR v0 compiler for the Hangar demo."""
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import struct
 import sys
@@ -12,7 +13,7 @@ from fontTools.ttLib.tables.ttProgram import Program
 
 from lighting import pair_colors, fit
 from planes import CLEAR, Encoder
-from poses import KEYS, PATHS, NAMES, move
+from poses import FONTS, KEYS, PATHS, NAMES, includes, move
 from shaping import compile_game
 
 
@@ -60,8 +61,8 @@ class Artwork:
         return self.shared(frame[168:], offset=168, advance=True)
 
 
-def scenes(art, frames, masks):
-    index = {pose: i for i, pose in enumerate(PATHS)}
+def scenes(art, frames, masks, family):
+    index = {pose: i for i, pose in enumerate(PATHS) if includes(family, pose)}
     pairs, overlays = {}, {}
     for pose, i in index.items():
         if pose[-1]:
@@ -78,16 +79,16 @@ def scenes(art, frames, masks):
     return {pose: rooms[pose] + overlays[pose] for pose in index}
 
 
-def build(out):
+def build(out, family):
     frames, maps = np.fromfile(out/'frames.bin', np.uint8).reshape(2, len(PATHS), 200, 320)
     masks = np.fromfile(out/'weapon.bin', np.bool_).reshape(len(PATHS), 168, 320)
     palette = np.fromfile(out/'palette.rgb', np.uint8).reshape(256, 3)
     art = Artwork(Encoder())
     overlays = {pose: [art.shared(frame[:168]), art.hud(frame)]
-                for pose, frame in zip(PATHS, maps, strict=True)}
-    views = scenes(art, frames, masks)
+                for pose, frame in zip(PATHS, maps, strict=True) if includes(family, pose)}
+    views = scenes(art, frames, masks, family)
     count = sum(map(len, art.layers.values()))
-    print(f'{len(views)} views, {len(art.raw)} glyphs, {count} layer records.', flush=True)
+    print(f'{family} has {len(views)} views, {len(art.raw)} glyphs, {count} layer records.', flush=True)
     if max(len(art.raw), count) > 65535:
         raise ValueError('COLR v0 or TrueType size limit exceeded')
     fb = FontBuilder(1600, isTTF=True)
@@ -102,8 +103,8 @@ def build(out):
                                for n, raw in art.raw.items()})
     fb.setupHorizontalHeader(ascent=1600, descent=0, advanceWidthMax=2560,
                              xMaxExtent=2560, minRightSideBearing=-2560)
-    fb.setupNameTable(dict(familyName='Hangar', styleName='Regular',
-                           psName='Hangar-Regular', fullName='Hangar Regular'))
+    fb.setupNameTable(dict(familyName=family, styleName='Regular',
+                           psName=family+'-Regular', fullName=family+' Regular'))
     fb.setupOS2(sTypoAscender=1600, sTypoDescender=0, usWinAscent=1600, usWinDescent=0)
     fb.setupPost(keepGlyphNames=False)
     font = fb.font
@@ -121,18 +122,25 @@ def build(out):
         table.program = Program()
         table.program.fromAssembly(['PUSHB[ ] 0', 'POP[ ]'])
     font['maxp'].maxStackElements = 1
-    font.save(out/'Hangar.ttf')
+    font.save(out/(family+'.ttf'))
 
 
-def compress(out):
-    with TTFont(out/'Hangar.ttf', lazy=True, recalcTimestamp=False) as font:
+def compress(out, family):
+    with TTFont(out/(family+'.ttf'), lazy=True, recalcTimestamp=False) as font:
         font.flavor = 'woff2'
         font.flavorData = woff2.WOFF2FlavorData(transformedTables=set())
-        font.save(out/'Hangar.woff2')
-    print('WOFF2 bytes', (out/'Hangar.woff2').stat().st_size, flush=True)
+        font.save(out/(family+'.woff2'))
+    print(family, 'WOFF2 bytes', (out/(family+'.woff2')).stat().st_size, flush=True)
+
+
+def compile_face(folder, family):
+    build(folder, family)
+    compress(folder, family)
 
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
-    build(folder)
-    compress(folder)
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        jobs = [pool.submit(compile_face, folder, family) for family in FONTS]
+        for job in jobs:
+            job.result()

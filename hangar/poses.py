@@ -15,6 +15,15 @@ def region(pose):
     return 'Entrance' if pose[1] < 4 else 'Hall'
 
 
+# Typing is a single continuous shaping run, so it needs every destination.
+# Touch uses only the artwork in the currently visible section's region.
+FONTS = ('Hangar', *sorted({region(place) for place in LOCATIONS}))
+
+
+def includes(family, pose):
+    return family == 'Hangar' or family == region(pose)
+
+
 def move(pose, key):
     x, y, d, flash = pose
     if key == 'x':

@@ -42,8 +42,11 @@ def compile_game(font, states, names, move, keys, *, map_layers, scene_layers):
     for i, t in enumerate(states):
         scene, map_glyph = names[t], 'v' + str(i)
         frames.extend([scene, map_glyph])
-        overlays[map_glyph] = map_layers[t]
-        overlays[scene] = scene_layers[t]
+        # Keep the transition graph intact across region boundaries. Only
+        # the final state needs to expand into visible layers in this face.
+        if t in scene_layers:
+            overlays[map_glyph] = map_layers[t]
+            overlays[scene] = scene_layers[t]
         transitions = {k: names[move(t, k)] for k in keys}
         transitions.update(m=map_glyph, resume=scene)
         sub = register([buildSingleSubstSubtable(transitions)], extension=True)

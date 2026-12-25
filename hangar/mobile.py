@@ -1,5 +1,10 @@
 """Exercise both input paths in mobile Chrome while page scripts are disabled."""
+import atexit
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
+from threading import Thread
+from urllib.parse import urlparse
 from pathlib import Path
 from PIL import Image
 import sys
@@ -7,12 +12,30 @@ from playwright.sync_api import sync_playwright
 
 target = sys.argv[1]
 if not target.startswith('https://'):
-    target = (Path(target)/'Hangar.html').resolve().as_uri()
+    root = Path(target)/'site'
+    httpd = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root))
+    Thread(target=httpd.serve_forever, daemon=True).start()
+    atexit.register(httpd.server_close)
+    atexit.register(httpd.shutdown)
+    target = f'http://127.0.0.1:{httpd.server_port}/'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page(viewport={'width': 375, 'height': 667}, is_mobile=True,
                             has_touch=True, java_script_enabled=False)
-    page.set_default_timeout(12000)
+    page.set_default_timeout(30000)
+    requests = []
+
+    def track(request):
+        if request.resource_type == 'font':
+            requests.append(Path(urlparse(request.url).path).name.split('-')[0])
+
+    def ready(name):
+        # Wait for the CSS-selected face without requesting an unused font.
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("(name) => [...document.fonts].some("
+                             "f => f.family === name && f.status === 'loaded')", name), (name, requests)
+
+    page.on('request', track)
     def diagnostic(message):
         # Log sanitizer errors without logging the data URI.
         if 'OTS parsing error' in message.text:
@@ -24,9 +47,8 @@ with sync_playwright() as pw:
     assert page.title() == 'Doom in a Font'
     assert page.locator('h1').inner_text() == 'Doom in a Font'
     assert page.locator('script').count() == 0
-    page.evaluate("document.fonts.load('200px Hangar', 'x').then(faces => faces.length)")
-    page.evaluate('document.fonts.ready')
-    assert page.evaluate("document.fonts.check('200px Hangar', 'x')")
+    ready('Entrance')
+    assert requests == ['Entrance'], requests
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     frame = page.locator('.frame:visible')
     assert frame.count() == 1
@@ -51,6 +73,11 @@ with sync_playwright() as pw:
         frame.tap()
         route = 'x' + 'w' * distance
         page.locator(f'.frame[data-view="{route}"]:visible').wait_for()
+    ready('Hall')
+    assert requests[:2] == ['Entrance', 'Hall'], requests
+    assert set(requests) == {'Entrance', 'Hall'}
+    hall = Image.open(BytesIO(frame.screenshot())).convert('RGB')
+    assert len(set(hall.tobytes()[::3])) > 20, 'Expected a second color scene'
     assert frame.get_attribute('href') is None
     assert page.locator('nav .w:visible').get_attribute('aria-disabled') == 'true'
     for distance in range(6, 0, -1):
@@ -71,6 +98,8 @@ with sync_playwright() as pw:
     page.locator('label[for=type]').tap()
     entry = page.locator('#entry')
     entry.tap()
+    ready('Hangar')
+    assert set(requests) == {'Entrance', 'Hall', 'Hangar'}, requests
     page.keyboard.type('w')
     typed = entry.screenshot()
     page.keyboard.type('w')
@@ -83,5 +112,8 @@ with sync_playwright() as pw:
     assert entry.screenshot() != typed
     page.keyboard.type('m')
     assert entry.screenshot() == typed
+    entry.fill('x'+'w'*7)
+    assert entry.screenshot() != typed
+    print('Fonts requested in order', requests)
     browser.close()
     print('Mobile Chrome passed with page scripts disabled.')
