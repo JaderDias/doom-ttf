@@ -17,9 +17,14 @@ def panel(pose):
             nav += f'<span class="{key}" aria-disabled="true">{label}</span>'
         else:
             nav += f'<a class="{key}" href="#{NAMES[dest]}">{label}</a>'
-    return (f'<section id="{NAMES[pose]}"><div class="frame" '
-            f'data-view="{PATHS[pose]}" data-map="{PATHS[pose]}m" role="img" aria-label="Hangar view"></div>'
-            f'<nav>{nav}</nav></section>')
+    dest = move(pose, 'w')
+    view = f'class="frame" data-view="{PATHS[pose]}" data-map="{PATHS[pose]}m"'
+    if dest[:2] == pose[:2]:
+        scene = f'<div {view} role="img" aria-label="Hangar view"></div>'
+    else:
+        scene = f'<a {view} href="#{NAMES[dest]}" aria-label="Move forward"></a>'
+    return f'<section id="{NAMES[pose]}">{scene}<nav>{nav}</nav></section>'
+
 
 
 def render(out):

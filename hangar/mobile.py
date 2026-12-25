@@ -37,15 +37,19 @@ with sync_playwright() as pw:
     assert frame.screenshot() != first
     page.locator('label[for=map]').tap()
     assert frame.screenshot() == first
-    frame.tap(force=True)
-    assert page.url.endswith('#g1')
+    assert frame.get_attribute('href') == '#g1'
+    frame.tap()
+    page.wait_for_url('**#g1')
     forward = frame.screenshot()
     assert first != forward
     page.locator('a.f:visible').tap()
+    page.locator('a.f:visible', has_text='Lower').wait_for()
     assert frame.screenshot() != forward
     page.locator('a.f:visible').tap()
+    page.wait_for_url('**#g1')
     assert frame.screenshot() == forward
     page.get_by_text('Reset', exact=True).tap()
+    page.wait_for_url('**#g0')
     assert frame.screenshot() == first
     page.locator('label[for=type]').tap()
     entry = page.locator('#entry')
