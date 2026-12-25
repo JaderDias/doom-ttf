@@ -29,7 +29,9 @@ with sync_playwright() as pw:
     first = frame.screenshot()
     # A missing initial section also leaves @font-face unused in touch mode.
     scene = Image.open(BytesIO(first)).convert('RGB')
-    assert scene.size == (320, 200), scene.size
+    # Screenshots round fractional positions outwards on odd-width phones.
+    box = frame.bounding_box()
+    assert (box['width'], box['height']) == (320, 200), box
     assert len(set(scene.tobytes()[::3])) > 20, 'Expected a color scene'
     page.locator('label[for=map]').tap()
     assert frame.screenshot() != first
