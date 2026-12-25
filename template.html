@@ -1,17 +1,77 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Forge Atlas</title>
-<style>@font-face{font-family:vault;src:url(data:font/ttf;base64,FONTDATA)}
-*{box-sizing:border-box}body{background:#100e0d;color:#e8efe7;font:15px monospace;margin:4vh auto;width:min(94vw,110vh,920px)}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}h1{font:bold clamp(24px,5vw,48px) sans-serif;letter-spacing:-.05em;margin:0}span,small{color:#ffad59}p{line-height:1.55}main{font:62.5cqw/1 vault;white-space:pre;letter-spacing:normal;background:#151e38}section{container-type:inline-size;outline:1px solid #695646}nav{margin:18px 0;flex-wrap:wrap}button{flex:auto;font:bold 14px monospace;background:#332d29;border:0;border-bottom:3px solid #695646;color:inherit;padding:13px 8px;cursor:pointer}button:hover,button:active{color:#ffad59;background:#504339}button[data-k=f]{background:#ffad59;color:#11967}footer{color:#caba9e;font-size:12px}output{overflow-wrap:anywhere;letter-spacing:1px;flex:1}small{white-space:nowrap}#mode{background:#56cafa;color:#060708}main{overflow:hidden;height:62.5cqw}button{touch-action:manipulation;min-height:44px} @media(max-width:600px){body{margin:12px auto}nav{display:grid;grid-template-columns:repeat(3,1fr)}button{font-size:13px}#mode{grid-column:span 2}p{font-size:13px}} </style>
-<header><h1>FORGE ATLAS</h1><span>02 / FOUNDRY</span></header>
-<p>Follow the green arrow. Face each orange drone down a clear corridor and fire. Clear both to unlock the yellow exit in the north.</p>
-<section><main id="screen">xm</main></section>
-<nav><button id="mode" data-k=m>M · 3D view</button><button data-k=a>A ↶ Left</button><button data-k=w>W ↑ Move</button><button data-k=s>S ↓ Back</button><button data-k=d>D ↷ Right</button><button data-k=f>F Fire</button><button data-k=backspace>⌫ Undo</button><button data-k=r>R Reset</button></nav>
-<footer>FONT INPUT <output>xm</output><small>0 / 96</small></footer>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forge Atlas · Play the font</title>
+<style>
+@font-face{font-family:Vault;src:url(data:font/ttf;base64,FONTDATA)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(94vw,104svh,900px);background:#100e0d;color:#fff4db;font:15px/1.45 monospace;padding:2vh 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font:900 clamp(22px,5vw,36px)/1 sans-serif;letter-spacing:-.05em;margin:0}
+header{margin-bottom:14px}small,output{color:#ffb75a}small{white-space:nowrap}
+section{container-type:inline-size;outline:1px solid #695646;background:#080808}
+#screen{font:62.5cqw/1 Vault;height:62.5cqw;overflow:hidden;white-space:pre;letter-spacing:normal}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+button{color:inherit;font:bold 14px monospace;background:#342e28;min-height:46px;border:0;border-bottom:3px solid #67584b;cursor:pointer;touch-action:manipulation}
+button:hover,button:active{background:#534437}button:focus-visible{outline:2px solid white}
+#mode{color:#69daff}button[data-k=f]{background:#ffad59;color:#14100d;border-color:#bc531e}
+#guide{padding:0 12px;color:#ffbd66}footer{margin-top:16px;border-top:1px solid #504337;padding:12px 0;color:#caba9e;font-size:12px}
+output{overflow-wrap:anywhere;flex:1}p{margin:8px 0}a{color:#67d6fc}
+@media(max-width:600px){button{font-size:12px}body{font-size:13px}.row{align-items:stretch;flex-direction:column}}
+@media(max-height:520px) and (orientation:landscape){body{width:96vw}article{display:grid;grid-template-columns:min(60vw,126svh) 1fr;gap:12px}nav{grid-template-columns:1fr 1fr;margin:0}button{font-size:12px}header{margin-bottom:8px}}
+</style>
+<header><h1>FORGE ATLAS</h1><small>02 / FOUNDRY</small></header>
+<article>
+<section aria-label="Game"><div id="screen">x</div></section>
+<nav aria-label="Game controls">
+<button data-k="a">A ↶ Left</button><button data-k="w">W ↑ Move</button><button data-k="d">D ↷ Right</button><button data-k="f">F Fire</button>
+<button id="mode" data-k="m">M Map</button><button data-k="s">S ↓ Back</button><button data-k="backspace">⌫ Undo</button><button data-k="r">R Reset</button>
+</nav>
+</article>
+<div class="row"><p id="hint" aria-live="polite">Destroy both drones, then reach the yellow exit. Use M to check the map.</p>
+<button id="guide">Show first shot</button></div>
+<footer>FONT INPUT <output>x</output><small id="count">0 / 96</small></footer>
+<p>Every view is drawn by the font. <a href="https://github.com/JaderDias/doom-ttf">Source and downloads</a></p>
 <script>
-let str='x',map=true;function type(k){
-if(k=='m')map=!map;else if(k=='r')str='x';else if(k=='backspace')str=str.slice(0,-1)||'x';else if('wasdf'.includes(k)&&k.length==1&&str.length<=96)str+=k;
-document.querySelector('main').textContent=document.querySelector('output').textContent=str+(map?'m':'');
-document.querySelector('#mode').textContent=map?'M · 3D view':'M · Map';
-document.querySelector('small').textContent=str.length-1+' / 96'}
-document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)type(e.key.toLowerCase())}
-document.querySelectorAll('button').forEach(b=>b.onclick=()=>type(b.dataset.k))
+const el=id=>document.getElementById(id);
+let historyText='x',map=false,timer;
+const goal=el('hint').textContent;
+function show(){
+  el('screen').textContent=document.querySelector('output').textContent=historyText+(map?'m':'');
+  el('mode').textContent=map?'M 3D view':'M Map';
+  el('count').textContent=(historyText.length-1)+' / 96';
+}
+function stop(){
+  clearInterval(timer);timer=null;
+  el('guide').textContent='Show first shot';
+  el('hint').textContent=goal;
+}
+function play(k){
+  stop();
+  if(k==='m')map=!map;
+  else if(k==='r'){historyText='x';map=false}
+  else if(k==='backspace')historyText=historyText.slice(0,-1)||'x';
+  else if(historyText.length<=96)historyText+=k;
+  if(historyText.length===97)el('hint').textContent='Move limit reached. Undo a move or reset.';
+  show();
+}
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!['w','a','s','d','f','m','r','backspace'].includes(k))return;
+  e.preventDefault();play(k);
+});
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>play(b.dataset.k));
+el('guide').onclick=()=>{
+  if(timer){stop();return}
+  const moves='xwwawwwwwdwwf';
+  let i=1;historyText='x';map=false;show();
+  el('guide').textContent='Take over';
+  el('hint').textContent='Following the first corridor. Use any control to take over.';
+  timer=setInterval(()=>{
+    historyText+=moves[i++];show();
+    if(i===moves.length){stop();el('hint').textContent='One drone left. Press M to locate it, or R to start over.'}
+  },500);
+};
 </script>
+</html>
