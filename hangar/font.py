@@ -1,129 +1,114 @@
 """Lossless indexed frame to COLR v0 compiler for the Hangar demo."""
-from collections import defaultdict
 from pathlib import Path
+import struct
 import sys
 
 import numpy as np
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, woff2, newTable
+from fontTools.ttLib.tables._g_l_y_f import Glyph
 from fontTools.ttLib.tables.ttProgram import Program
 
+from planes import CLEAR, Encoder
 from poses import KEYS, PATHS, NAMES, move
 from shaping import compile_game
 
 
-def rectangles(pixels, y_offset):
-    # Collect horizontal spans by palette index. Merge identical spans on
-    # consecutive lines to cut the number of simple glyph contours.
-    parts = defaultdict(list)
-    previous = {}
-    for y, row in enumerate(pixels, y_offset):
-        current = {}
-        x = 0
-        for end in (np.flatnonzero(row[:-1] != row[1:])+1).tolist()+[320]:
-            color = int(row[x])
-            key = color, x, end
-            rect = previous.get(key)
-            if rect is None:
-                rect = [x, y, end, y+1]
-                parts[color].append(rect)
-            else:
-                rect[3] += 1
-            current[key] = rect
-            x = end
-        previous = current
-    # One opaque base coat also prevents transparent seams at fractional zoom.
-    background = max(parts, key=lambda color: len(parts[color]))
-    del parts[background]
-    yield background, [(0, y_offset, 320, y_offset+len(pixels))]
-    yield from sorted(parts.items())
+class Artwork:
+    """The last glyph in a stack advances the pen by one screen width."""
+    def __init__(self, encoder):
+        self.encode = encoder
+        self.bounds = next(encoder(np.zeros((200, 320), np.uint8)))[1]
+        self.raw = dict.fromkeys(['.notdef', 'silent', 'm', 'resume', *KEYS], b'')
+        self.zero_width = set(self.raw) - {'.notdef'}
+        self.raw.update(dict.fromkeys(NAMES.values(), self.bounds))
+        self.raw.update({'v'+str(i): b'' for i in range(len(PATHS))})
+        self.layers = {}
+        self.cache = {}
+
+    def add(self, data):
+        name = 'p'+str(len(self.raw))
+        self.raw[name] = data
+        return name
+
+    def plane(self, pixels, offset=0, opaque=True):
+        return [(self.add(data), color) for color, data in self.encode(pixels, offset, opaque)]
+
+    def component(self, records, advance=False):
+        if not records:
+            raise ValueError('Empty color layer list')
+        name = 'part'+str(len(self.layers))
+        self.raw[name] = self.bounds
+        self.layers[name] = records
+        if not advance:
+            self.zero_width.add(name)
+        return name
+
+    def shared(self, pixels, *, offset=0, opaque=True, advance=False):
+        key = (offset, opaque, advance, pixels.shape, pixels.tobytes())
+        if key not in self.cache:
+            self.cache[key] = self.component(self.plane(pixels, offset, opaque), advance)
+        return self.cache[key]
+
+    def hud(self, frame):
+        return self.shared(frame[168:], offset=168, advance=True)
 
 
-def outline(rects):
-    pen = TTGlyphPen(None)
-    for x, y, right, bottom in rects:
-        x, right, y, bottom = 8*x, 8*right, 1600-8*y, 1600-8*bottom
-        pen.moveTo((x, bottom))
-        pen.lineTo((x, y))
-        pen.lineTo((right, y))
-        pen.lineTo((right, bottom))
-        pen.closePath()
-    return pen.glyph()
+def scenes(art, frames, masks):
+    stacks = {}
+    for pose, frame, mask in zip(PATHS, frames, masks, strict=True):
+        view = frame[:168].astype(np.uint32)
+        weapon = art.shared(np.where(mask, view, CLEAR), opaque=False)
+        room = art.component(art.plane(np.where(mask, 0, view)))
+        stacks[pose] = [room, weapon, art.hud(frame)]
+    return stacks
 
 
 def build(out):
     frames, maps = np.fromfile(out/'frames.bin', np.uint8).reshape(2, len(PATHS), 200, 320)
+    masks = np.fromfile(out/'weapon.bin', np.bool_).reshape(len(PATHS), 168, 320)
     palette = np.fromfile(out/'palette.rgb', np.uint8).reshape(256, 3)
-    glyphs = {name: outline([]) for name in ['.notdef', 'silent', 'm', 'resume', *KEYS]}
-    layers = {}
-    # Give each base glyph a full bounding box, including in browser text fields.
-    for name in NAMES.values():
-        glyphs[name] = outline([(0, 0, 320, 200)])
-
-    def encode(pixels, offset):
-        result = []
-        for color, rects in rectangles(pixels, offset):
-            for start in range(0, len(rects), 12000):
-                name = 'p'+str(len(glyphs))
-                glyphs[name] = outline(rects[start:start+12000])
-                result.append((name, color))
-        return result
-
-    bars = {}
-    for i, (name, frame) in enumerate(zip(NAMES.values(), frames)):
-        key = frame[168:].tobytes()
-        if key not in bars:
-            bars[key] = encode(frame[168:], 168)
-        layers[name] = encode(frame[:168], 0) + bars[key]
-        if i % 40 == 0:
-            print('Encoded pose', i, flush=True)
-    # Split the automap and HUD to reuse each status bar across many
-    # directions and keep the COLR v0 layer index below 65536.
-    cached_maps, cached_huds, overlays = {}, {}, {}
-    for i, (pose, map_frame) in enumerate(zip(PATHS, maps)):
-        glyphs['v'+str(i)] = outline([])
-        top, bottom = map_frame[:168].tobytes(), map_frame[168:].tobytes()
-        if top not in cached_maps:
-            name = 'map'+str(i)
-            cached_maps[top] = name
-            glyphs[name] = outline([(0, 0, 320, 168)])
-            layers[name] = encode(map_frame[:168], 0)
-        if bottom not in cached_huds:
-            name = 'hud'+str(i)
-            cached_huds[bottom] = name
-            glyphs[name] = outline([(0, 168, 320, 200)])
-            if bottom not in bars:
-                bars[bottom] = encode(map_frame[168:], 168)
-            layers[name] = bars[bottom]
-        overlays[pose] = [cached_maps[top], cached_huds[bottom]]
-    assert len(glyphs) < 65536 and sum(map(len, layers.values())) < 65536
+    art = Artwork(Encoder())
+    views = scenes(art, frames, masks)
+    overlays = {pose: [art.shared(frame[:168]), art.hud(frame)]
+                for pose, frame in zip(PATHS, maps, strict=True)}
+    count = sum(map(len, art.layers.values()))
+    print(f'{len(views)} views, {len(art.raw)} glyphs, {count} layer records.', flush=True)
+    if max(len(art.raw), count) > 65535:
+        raise ValueError('COLR v0 or TrueType size limit exceeded')
     fb = FontBuilder(1600, isTTF=True)
-    fb.setupGlyphOrder(list(glyphs))
+    fb.setupGlyphOrder(list(art.raw))
     fb.setupCharacterMap({ord(ch): 'g0' if k == 'x' else k
                           for k in KEYS+'mx' for ch in (k, k.upper())})
-    fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics({n: (0 if n in [*KEYS, 'silent', 'm', 'resume'] or n.startswith('map') else 2560,
-                                   getattr(g, 'xMin', 0)) for n, g in glyphs.items()})
-    fb.setupHorizontalHeader(ascent=1600, descent=0)
+    fb.setupGlyf({n: Glyph(raw) for n, raw in art.raw.items()},
+                 calcGlyphBounds=False, validateGlyphFormat=False)
+    # The encoder writes the exact bounding box in each glyph header.
+    fb.setupHorizontalMetrics({n: (0 if n in art.zero_width else 2560,
+                                   struct.unpack_from('>h', raw, 2)[0] if raw else 0)
+                               for n, raw in art.raw.items()})
+    fb.setupHorizontalHeader(ascent=1600, descent=0, advanceWidthMax=2560,
+                             xMaxExtent=2560, minRightSideBearing=-2560)
     fb.setupNameTable(dict(familyName='Hangar', styleName='Regular',
                            psName='Hangar-Regular', fullName='Hangar Regular'))
     fb.setupOS2(sTypoAscender=1600, sTypoDescender=0, usWinAscent=1600, usWinDescent=0)
     fb.setupPost(keepGlyphNames=False)
     font = fb.font
-    font['COLR'] = buildCOLR(layers, version=0, glyphMap=font.getReverseGlyphMap())
+    font.recalcBBoxes = False
+    font['head'].xMax, font['head'].yMax = 2560, 1600
+    font['maxp'].maxContours = max(struct.unpack_from('>h', raw)[0]
+                                   for raw in art.raw.values() if raw)
+    font['maxp'].maxPoints = 4 * font['maxp'].maxContours
+    font['COLR'] = buildCOLR(art.layers, version=0, glyphMap=font.getReverseGlyphMap())
     font['CPAL'] = buildCPAL([[tuple(c/255 for c in rgb)+(1.,) for rgb in palette.tolist()]])
-    compile_game(font, list(PATHS), NAMES, move, KEYS, map_layers=overlays)
-    # A native no-op program prevents FreeType from auto-hinting thousands
-    # of one-pixel contours independently, which otherwise shifts some by a row.
+    compile_game(font, list(PATHS), NAMES, move, KEYS, map_layers=overlays, scene_layers=views)
+    # Suppress auto-hinting that would otherwise move one-pixel contours.
     for tag in ('fpgm', 'prep'):
         table = font[tag] = newTable(tag)
         table.program = Program()
         table.program.fromAssembly(['PUSHB[ ] 0', 'POP[ ]'])
     font['maxp'].maxStackElements = 1
     font.save(out/'Hangar.ttf')
-    print(f'Saved {len(layers)} views, {len(glyphs)} glyphs.', flush=True)
 
 
 def compress(out):
@@ -131,6 +116,7 @@ def compress(out):
         font.flavor = 'woff2'
         font.flavorData = woff2.WOFF2FlavorData(transformedTables=set())
         font.save(out/'Hangar.woff2')
+    print('WOFF2 bytes', (out/'Hangar.woff2').stat().st_size, flush=True)
 
 
 if __name__ == '__main__':

@@ -14,6 +14,25 @@
 #include "hu_stuff.h"
 
 extern void AM_Start(void);
+extern void R_DrawPlayerSprites(void);
+
+// Drawing the opaque weapon on two different backgrounds identifies every
+// covered pixel, even those that match the room color underneath the pistol.
+static int save_weapon_mask(FILE *masks)
+{
+    enum { pixels = 320 * 168 };
+    static byte view[pixels], mask[pixels];
+    memcpy(view, I_VideoBuffer, pixels);
+    memset(I_VideoBuffer, 0, pixels);
+    R_DrawPlayerSprites();
+    memcpy(mask, I_VideoBuffer, pixels);
+    memset(I_VideoBuffer, 255, pixels);
+    R_DrawPlayerSprites();
+    for (int i = 0; i < pixels; ++i)
+        mask[i] = mask[i] == I_VideoBuffer[i];
+    memcpy(I_VideoBuffer, view, pixels);
+    return fwrite(mask, 1, pixels, masks) == pixels;
+}
 
 static uint32_t clock_ms = 1;
 void DG_Init(void) { singletics = true; }
@@ -39,7 +58,8 @@ int main(int argc, char **argv)
     byte initial[64000];
     memcpy(initial, I_VideoBuffer, sizeof(initial));
     FILE *out = fopen("frames.bin", "wb");
-    if (!out) return 3;
+    FILE *masks = fopen("weapon.bin", "wb");
+    if (!out || !masks) return 3;
     int x, y, direction, firing, map;
     while (scanf("%d %d %d %d %d", &x, &y, &direction, &firing, &map) == 5) {
         fixed_t tx = start_x + x * 64 * FRACUNIT;
@@ -75,6 +95,7 @@ int main(int argc, char **argv)
             HU_Drawer();
         } else {
             R_RenderPlayerView(p);
+            if (!save_weapon_mask(masks)) return 7;
         }
         if (!map && !x && !y && !direction && !firing &&
             memcmp(initial, I_VideoBuffer, sizeof(initial))) {
@@ -83,5 +104,6 @@ int main(int argc, char **argv)
         }
         if (fwrite(I_VideoBuffer, 1, 64000, out) != 64000) return 5;
     }
-    return fclose(out) != 0;
+    int error = fclose(masks);
+    return fclose(out) != 0 || error != 0;
 }

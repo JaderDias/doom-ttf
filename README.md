@@ -23,7 +23,7 @@ The demo freezes the room at one moment. It has 208 first-person views across 13
 
 The [build workflow](https://github.com/JaderDias/doom-ttf/actions/workflows/hangar.yml) requests four byte ranges from a fixed revision of the shareware IWAD. The downloader checks the response ranges and SHA-256 digests. It skips audio, executables and the remaining levels.
 
-A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler encodes them as color glyphs. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the same font.
+A headless build of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) renders the 320 × 200 scenes and automaps with the original palette and status bar. The compiler draws the room, pistol and HUD as stacked color glyphs. It reuses identical pistol poses and status bars. A small C++ helper encodes pixel runs into TrueType outlines at build time. OpenType substitution rules process typed commands. Touch controls use ordinary links to display command strings in the same font.
 
 Each build compares all scenes and maps with the engine frames at native size, then tests touch and typing with scripts disabled. Browser scaling and antialiasing can affect the displayed pixels.
 
@@ -31,7 +31,7 @@ Only main publishes to Pages. The site contains a single HTML file with the web 
 
 ## Build locally
 
-Use Python 3.12, Git, Make, GCC and `python -m pip install -r requirements.txt`. From the repository root, run the commands below with your shareware v1.9 archive outside the checkout. You can also pass a path to DOOM1.WAD or use `--download` in place of `../doom95.zip` for the same verified download as CI.
+Use Python 3.12, Git, Make, GCC, G++ (C++17) and `python -m pip install -r requirements.txt`. From the repository root, run the commands below with your shareware v1.9 archive outside the checkout. You can also pass a path to DOOM1.WAD or use `--download` in place of `../doom95.zip` for the same verified download as CI.
 
 ```sh
 git clone https://github.com/ozkl/doomgeneric.git engine

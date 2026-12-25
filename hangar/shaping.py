@@ -7,7 +7,7 @@ from fontTools.otlLib.builder import (
 from fontTools.ttLib.tables import otTables as ot
 
 
-def compile_game(font, states, names, move, keys, *, map_layers):
+def compile_game(font, states, names, move, keys, *, map_layers, scene_layers):
     order = font.getReverseGlyphMap()
     # Install DFLT/rlig, then supply the lookup objects directly.
     addOpenTypeFeaturesFromString(font, 'feature rlig { sub g0 w by g0; } rlig;')
@@ -43,6 +43,7 @@ def compile_game(font, states, names, move, keys, *, map_layers):
         scene, map_glyph = names[t], 'v' + str(i)
         frames.extend([scene, map_glyph])
         overlays[map_glyph] = map_layers[t]
+        overlays[scene] = scene_layers[t]
         transitions = {k: names[move(t, k)] for k in keys}
         transitions.update(m=map_glyph, resume=scene)
         sub = register([buildSingleSubstSubtable(transitions)], extension=True)
