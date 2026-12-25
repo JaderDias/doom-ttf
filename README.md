@@ -51,3 +51,28 @@ Open ForgeAtlas.html locally. The build also writes the shortest winning input t
 The level lives in level.py, the transition graph in game.py, the map in chart.py, the scene renderer in build.py and the OpenType rules in shaping.py. Run `python preview.py` to render screenshots.
 
 GitHub Actions builds on pushes to main, pull requests and manual runs. Download **ForgeAtlas** from a successful [build](https://github.com/JaderDias/doom-ttf/actions/workflows/build.yml) for the offline viewer and both fonts. Only main deploys to Pages.
+
+## Hangar · E1M1
+
+[Check Hangar](https://github.com/JaderDias/doom-ttf/actions/workflows/hangar.yml) builds a separate, silent first-room demo. On changes to the demo or a manual run, Actions requests four byte ranges from a fixed revision of the shareware IWAD. The downloader requires HTTP 206 with the exact Content-Range and verifies each SHA-256 digest before invoking native code. These ranges exclude audio, executable files and the other eight maps. The runner deletes the temporary input, frames, viewer and fonts after testing. No Hangar files go to Pages, releases or workflow artifacts.
+
+The build runs a headless version of [doomgeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) at 320 × 200 with the status bar visible. Only the build uses the engine. There are 13 locations, eight directions and two pistol poses. The room is frozen. F toggles a muzzle flash, without simulating combat or persistent ammo. W and S step, A and D turn, X resets. There is no map or minimap in this demo.
+
+The starting frame is checked against the engine's normal game loop. The test then compares each frame to the shaped color font at 200 px using FreeType and RAQM. The reference is this source port, with the original palette. Browser antialiasing and fractional scaling can change the displayed result.
+
+### Make a local copy
+
+Use the Python dependencies above with Git, Make and GCC. From the repository root, put the shareware v1.9 archive outside the checkout and run the following commands. You can substitute a path to DOOM1.WAD or use the same verified download as CI by replacing the first argument to assets.py with `--download`.
+
+```sh
+git clone https://github.com/ozkl/doomgeneric.git engine
+git -C engine checkout --detach e257a09527062bfb986b6e5e0780839b6cbd5b71
+python hangar/assets.py ../doom95.zip hangar-out
+bash hangar/engine.sh engine/doomgeneric hangar-out
+python hangar/poses.py hangar-out
+python hangar/font.py hangar-out
+python hangar/check.py hangar-out
+python hangar/viewer.py hangar-out
+```
+
+Open hangar-out/Hangar.html locally for touch or keyboard controls. It embeds the web font and runs without JavaScript or a network connection. The same directory contains Hangar.ttf and Hangar.woff2. To run the browser checks, install Playwright and Chrome and run `python hangar/mobile.py hangar-out`.

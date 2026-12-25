@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
+<title>Hangar · E1M1</title>
+<style>
+@font-face{font-family:Hangar;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-display:block}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#f6f1dc;--muted:#b5b4a9;--orange:#ff7136;--steel:#252724}
+body{margin:0 auto;width:min(640px,94vw);padding:clamp(12px,4svh,48px) 0;color:var(--text);background:#101110;font:15px/1.5 system-ui,sans-serif}
+header,footer,.modes,.below{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:16px;border-top:4px solid var(--orange);padding-top:12px}
+h1{font:1000 clamp(28px,6vw,48px)/1 system-ui;letter-spacing:-.05em;margin:0;text-transform:uppercase}
+code,footer,small{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+code{color:var(--orange);font-size:15px;margin-right:8px}
+footer{letter-spacing:.02em;border-top:1px solid #444740;padding-top:12px;color:var(--muted)}
+main{container-type:inline-size}
+.toggle{position:absolute;opacity:0;width:1px;height:1px}
+.modes{margin:0 0 12px;gap:2px}
+.modes label,nav>*,button,.below a{display:grid;place-items:center;cursor:pointer;background:var(--steel);color:var(--text);min-height:48px;text-decoration:none;padding:0 4px;font:bold 14px/1 system-ui;border:0;border-bottom:3px solid #454941;touch-action:manipulation}
+.modes label{flex:1;min-height:40px;color:var(--muted)}
+#touch:checked~.modes [for=touch],#type:checked~.modes [for=type]{border-color:var(--orange);color:var(--text);background:#363832}
+#touch:checked~form,#type:checked~.touch,section,section:target~section:last-child{display:none}
+section:target,section:last-child{display:block}
+section{scroll-margin-top:100vh;position:relative}
+.frame::before,#entry{display:block;width:100%;height:62.5cqw;font:normal 62.5cqw/1 Hangar;white-space:pre;letter-spacing:normal;overflow:hidden;padding:0;border:none;outline:1px solid #494b44;background:black}
+.frame::before{content:attr(data-view)}
+#entry{border-radius:0;appearance:none;caret-color:transparent;min-width:0}
+#entry::placeholder{font:inherit;color:white;opacity:1}
+:focus-visible,#touch:focus-visible~.modes [for=touch],#type:focus-visible~.modes [for=type],#entry:focus{outline:2px solid var(--orange)}
+nav{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr 1fr;gap:4px;margin:12px 0}
+a.w{color:#151712;background:var(--text);border-color:#9c9b8e}
+a.w::before{content:'';position:absolute;top:0;left:0;width:100%;height:62.5cqw}
+.f{background:var(--orange);color:#110f0b;border-color:#873b20}
+nav span{opacity:.42;cursor:default}
+a:hover,button:hover,label:hover{filter:brightness(1.2)}
+a:active,button:active{filter:brightness(.7)}
+.below{margin:12px 0;color:var(--muted);font-size:14px}
+.below a,button{padding:0 16px;min-height:44px}
+p{color:var(--muted);margin:14px 0 20px}
+kbd{font:700 15px monospace;color:var(--text)}
+@media(max-width:680px) and (min-width:341px){body{width:320px}}
+@media(max-width:360px){nav>*{font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){body{width:min(94vw,102svh);padding:4px 0}header{display:none}.modes{margin-bottom:6px}.modes label{min-height:32px}nav{margin:6px 0}}
+</style>
+</head>
+<body>
+<header><h1>Hangar</h1><small><code>E1M1</code> 320 × 200</small></header>
+<main>
+<input type="radio" name="mode" id="touch" class="toggle" checked>
+<input type="radio" name="mode" id="type" class="toggle">
+<div class="modes"><label for="touch">Touch controls</label><label for="type">Type in the font</label></div>
+<div class="touch">PANELS
+<div class="below"><span>Starting room · 13 positions</span><a href="#g0">Reset</a></div>
+<p>Tap the scene to walk forward. Turn in 45° steps. Dimmed buttons mark the edge of the demo. Fire shows the pistol flash until your next move.</p>
+</div>
+<form autocomplete="off">
+<input type="text" id="entry" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" placeholder="x" aria-label="Tap to type moves">
+<div class="below"><label for="entry">Tap the scene and type <kbd>wwaf</kbd></label><button type="reset">Clear</button></div>
+<p><kbd>W S</kbd> walk forward or back. <kbd>A D</kbd> turn. <kbd>F</kbd> toggles the flash. <kbd>X</kbd> resets. Use Backspace to undo.</p>
+<button type="submit" disabled hidden style="display:none">Submit</button>
+</form>
+</main>
+<footer><span>OpenType · 208 views</span><span>No JavaScript</span></footer>
+</body>
+</html>
