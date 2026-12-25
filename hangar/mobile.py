@@ -126,13 +126,21 @@ with sync_playwright() as pw:
     assert entry.screenshot() != typed
     # Changing the palette must keep both the text and the touch history.
     commands = entry.input_value()
-    full_text = entry.screenshot()
+
+    def typed_view(family):
+        # Tapping a palette label moves focus. Compare the same input state
+        # on both sides of the switch, including the browser's scroll offset.
+        entry.focus()
+        page.keyboard.press('End')
+        assert entry.input_value() == commands
+        assert entry.evaluate('el => getComputedStyle(el).fontFamily') == family
+        return entry.screenshot()
+
+    full_text = typed_view('Hangar')
     select_palette('reduced', 'HangarReduced')
-    assert entry.input_value() == commands
-    assert entry.screenshot() != full_text
+    assert typed_view('HangarReduced') != full_text
     select_palette('full', 'Hangar')
-    assert entry.input_value() == commands
-    assert entry.screenshot() == full_text
+    assert typed_view('Hangar') == full_text
     print('Full-color start and typing requests', requests)
 
     # A cold start through the reduced URL should skip the full-color files.
