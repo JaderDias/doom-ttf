@@ -8,6 +8,8 @@ A first-person dungeon crawler in a TrueType color font. Type `x` to play or `xm
 
 ## Play
 
+[Play Forge Atlas](https://jaderdias.github.io/doom-ttf/) · [TrueType font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.ttf) · [Web font](https://jaderdias.github.io/doom-ttf/ForgeAtlas.woff2)
+
 Open [Build Forge Atlas](https://github.com/JaderDias/doom-ttf/actions/workflows/build.yml), select a successful run on `main`, and download **ForgeAtlas** under **Artifacts**. Sign in to GitHub to download the ZIP. Extract it and open `ForgeAtlas.html` in a browser. The viewer includes the font and works offline.
 
 The same ZIP includes `ForgeAtlas.ttf` and `ForgeAtlas.woff2` for font testers.
@@ -20,7 +22,7 @@ The layout is an adaptation of a top-down map for square grid movement. Corners 
 
 ## Build and test
 
-GitHub Actions builds on pushes to main, pull requests and manual runs. The job checks the game transitions with HarfBuzz and verifies the embedded web font before uploading the ZIP. Generated fonts, the viewer and the winning route stay out of version control.
+GitHub Actions builds on pushes to main, pull requests and manual runs. The job checks the game transitions with HarfBuzz and verifies the embedded web font before uploading the ZIP. Only main deploys the verified viewer and fonts to GitHub Pages. Generated fonts, the viewer and the winning route stay out of version control.
 
 To reproduce the build on Ubuntu with Python 3.12, run the following from the repository root.
 

@@ -51,3 +51,38 @@ jobs:
             ForgeAtlas.ttf
             ForgeAtlas.woff2
             ForgeAtlas.html
+      - name: Stage the viewer and font downloads
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir site
+          cp ForgeAtlas.html site/index.html
+          cp ForgeAtlas.woff2 ForgeAtlas.ttf site/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy the verified game
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the public viewer
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl --retry 5 --retry-all-errors --retry-delay 5 -fsSL "$SITE_URL" -o published.html
+          grep -q 'data:font/woff2;base64,' published.html
+          grep -q 'id="screen"' published.html
