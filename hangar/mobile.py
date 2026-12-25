@@ -1,5 +1,7 @@
 """Exercise both input paths in mobile Chrome while page scripts are disabled."""
+from io import BytesIO
 from pathlib import Path
+from PIL import Image
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -25,6 +27,10 @@ with sync_playwright() as pw:
     frame = page.locator('.frame:visible')
     assert frame.count() == 1
     first = frame.screenshot()
+    # A missing initial section also leaves @font-face unused in touch mode.
+    scene = Image.open(BytesIO(first)).convert('RGB')
+    assert scene.size == (320, 200), scene.size
+    assert len(set(scene.tobytes()[::3])) > 20, 'Expected a color scene'
     page.locator('label[for=map]').tap()
     assert frame.screenshot() != first
     page.locator('label[for=map]').tap()
