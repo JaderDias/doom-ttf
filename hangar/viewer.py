@@ -18,7 +18,7 @@ def panel(pose):
         else:
             nav += f'<a class="{key}" href="#{NAMES[dest]}">{label}</a>'
     return (f'<section id="{NAMES[pose]}"><div class="frame" '
-            f'data-view="{PATHS[pose]}" role="img" aria-label="Hangar view"></div>'
+            f'data-view="{PATHS[pose]}" data-map="{PATHS[pose]}m" role="img" aria-label="Hangar view"></div>'
             f'<nav>{nav}</nav></section>')
 
 

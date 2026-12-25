@@ -43,13 +43,14 @@ NAMES = {pose: 'g'+str(i) for i, pose in enumerate(PATHS)}
 
 
 def capture(out):
-    commands = ''.join('%d %d %d %d\n' % pose for pose in PATHS)
+    commands = ''.join('%d %d %d %d %d\n' % (*pose, atlas)
+                       for atlas in (0, 1) for pose in PATHS)
     subprocess.run(['./capture', '-iwad', 'doom1.wad', '-nosound', '-warp',
                     '1', '1', '-skill', '3', '-config', 'config.cfg'],
                    cwd=out, env={**os.environ, 'HOME': str(out.resolve())},
                    check=True, text=True, input=commands, timeout=30)
-    assert (out/'frames.bin').stat().st_size == len(PATHS)*64000
-    print(f'Captured {len(PATHS)} poses across {len(LOCATIONS)} locations.')
+    assert (out/'frames.bin').stat().st_size == 2*len(PATHS)*64000
+    print(f'Captured {len(PATHS)} poses and their automaps across {len(LOCATIONS)} locations.')
 
 
 if __name__ == '__main__':

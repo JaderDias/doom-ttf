@@ -10,13 +10,25 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 375, 'height': 667}, is_mobile=True,
                             has_touch=True, java_script_enabled=False)
     page.set_default_timeout(12000)
+    def diagnostic(message):
+        # Log sanitizer errors without logging the data URI.
+        if 'OTS parsing error' in message.text:
+            print(message.text.split('OTS parsing error')[-1].split('data:')[0][:200])
+        if 'Content Security Policy' in message.text:
+            print('Content Security Policy prevented a resource from loading.')
+    page.on('console', diagnostic)
     page.goto(html.resolve().as_uri())
+    page.evaluate("document.fonts.load('200px Hangar', 'x').then(faces => faces.length)")
     page.evaluate('document.fonts.ready')
     assert page.evaluate("document.fonts.check('200px Hangar', 'x')")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     frame = page.locator('.frame:visible')
     assert frame.count() == 1
     first = frame.screenshot()
+    page.locator('label[for=map]').tap()
+    assert frame.screenshot() != first
+    page.locator('label[for=map]').tap()
+    assert frame.screenshot() == first
     frame.tap(force=True)
     assert page.url.endswith('#g1')
     forward = frame.screenshot()
@@ -38,5 +50,9 @@ with sync_playwright() as pw:
     assert typed == entry.screenshot()
     entry.fill('x'+'ad'*160+'w')
     assert typed == entry.screenshot()
+    page.keyboard.type('m')
+    assert entry.screenshot() != typed
+    page.keyboard.type('m')
+    assert entry.screenshot() == typed
     browser.close()
     print('Mobile Chrome passed with page scripts disabled.')

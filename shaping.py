@@ -7,7 +7,7 @@ from fontTools.otlLib.builder import (
 from fontTools.ttLib.tables import otTables as ot
 
 
-def compile_game(font, states, names, move, keys, *, automap=True):
+def compile_game(font, states, names, move, keys, *, map_layers=None):
     order = font.getReverseGlyphMap()
     # Install DFLT/rlig, then supply the lookup objects directly.
     addOpenTypeFeaturesFromString(font, 'feature rlig { sub g0 w by g0; } rlig;')
@@ -34,29 +34,25 @@ def compile_game(font, states, names, move, keys, *, automap=True):
         return rule
 
     # A pair of map taps returns to the same scene.
-    passes = []
-    commands = list(keys)
-    if automap:
-        passes.append(register([buildLigatureSubstSubtable({('m', 'm'): 'resume'})]))
-        commands.extend(['m', 'resume'])
-    stride = 2 if automap else 1
+    pair = register([buildLigatureSubstSubtable({('m', 'm'): 'resume'})])
+    commands = [*keys, 'm', 'resume']
     frames = []
     overlays = {}
     rules = []
     for i, t in enumerate(states):
-        group = [names[t]]
-        transitions = {k: names[move(t, k)] for k in keys}
-        if automap:
+        scene, atlas = names[t], 'v' + str(i)
+        frames.extend([scene, atlas])
+        if map_layers is None:
             x, y, d, mask = t
-            atlas = 'v' + str(i)
-            group.append(atlas)
             overlays[atlas] = ['base'+str(mask), 'ptr'+str((y*19+x)*4+d)]
-            transitions.update(m=atlas, resume=names[t])
-        frames.extend(group)
+        else:
+            overlays[atlas] = map_layers[t]
+        transitions = {k: names[move(t, k)] for k in keys}
+        transitions.update(m=atlas, resume=scene)
         sub = register([buildSingleSubstSubtable(transitions)], extension=True)
         if i == 0:
             initial = sub
-        rules.append(context(group, commands, None, sub))
+        rules.append(context([scene, atlas], commands, None, sub))
 
     # Process one command at a time. The preceding glyph has already been
     # rewritten, so this single pass handles any length within the same run.
@@ -65,17 +61,15 @@ def compile_game(font, states, names, move, keys, *, automap=True):
     dispatch = []
     for first in range(0, len(states), 48):
         group = register(rules[first:first + 48], extension=True)
-        dispatch.append(context(frames[stride*first:stride*(first+48)], commands, None, group))
+        dispatch.append(context(frames[2*first:2*(first+48)], commands, None, group))
     dispatch.append(context(None, commands, None, initial))
     step = register(dispatch, extension=True)
     # Keep the text editable. Give earlier frames zero advance and no ink.
     blank = register([buildSingleSubstSubtable(dict.fromkeys(frames, 'silent'))])
     hide = register([context(None, frames, frames, blank)])
-    passes.extend([step, hide])
-    if automap:
-        passes.append(register([buildMultipleSubstSubtable(overlays)], extension=True))
+    overlay = register([buildMultipleSubstSubtable(overlays)], extension=True)
     table.LookupList.Lookup = lookups
     table.LookupList.LookupCount = len(lookups)
     feature = table.FeatureList.FeatureRecord[0].Feature
-    feature.LookupListIndex = passes
+    feature.LookupListIndex = [pair, step, hide, overlay]
     feature.LookupCount = len(feature.LookupListIndex)

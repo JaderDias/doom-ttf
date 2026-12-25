@@ -8,7 +8,7 @@ from poses import PATHS, START, move
 
 
 def verify(out):
-    frames = np.fromfile(out/'frames.bin', np.uint8).reshape(len(PATHS), 200, 320)
+    frames, maps = np.fromfile(out/'frames.bin', np.uint8).reshape(2, len(PATHS), 200, 320)
     palette = np.fromfile(out/'palette.rgb', np.uint8).reshape(256, 3)
     font = ImageFont.truetype(out/'Hangar.ttf', 200, layout_engine=ImageFont.Layout.RAQM)
 
@@ -21,13 +21,16 @@ def verify(out):
             raise AssertionError(f'{route[:20]} changed {count} of 64000 pixels')
         return image
 
-    for route, frame in zip(PATHS.values(), frames):
+    for route, frame, atlas in zip(PATHS.values(), frames, maps):
         image = compare(route, frame)
+        compare(route+'m', atlas)
         if route == 'x':
             image.save(out/'Hangar.png')
     compare('x'+'ad'*5000+'W', frames[list(PATHS).index(move(START, 'w'))])
     compare('xwwfdx', frames[0])
-    print(f'{len(PATHS)*64000:,} pixels matched. Long input and reset passed.')
+    compare('xmm', frames[0])
+    compare('xmw', frames[list(PATHS).index(move(START, 'w'))])
+    print(f'{2*len(PATHS)*64000:,} pixels matched. Long input and reset passed.')
     with TTFont(out/'Hangar.ttf', lazy=True) as src, TTFont(out/'Hangar.woff2', lazy=True) as web:
         for table in ('GSUB', 'COLR', 'CPAL', 'glyf', 'cmap', 'hmtx'):
             assert src.getTableData(table) == web.getTableData(table), table

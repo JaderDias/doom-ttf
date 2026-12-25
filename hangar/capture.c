@@ -10,6 +10,10 @@
 #include "p_local.h"
 #include "r_main.h"
 #include "st_stuff.h"
+#include "am_map.h"
+#include "hu_stuff.h"
+
+extern void AM_Start(void);
 
 static uint32_t clock_ms = 1;
 void DG_Init(void) { singletics = true; }
@@ -36,8 +40,8 @@ int main(int argc, char **argv)
     memcpy(initial, I_VideoBuffer, sizeof(initial));
     FILE *out = fopen("frames.bin", "wb");
     if (!out) return 3;
-    int x, y, direction, firing;
-    while (scanf("%d %d %d %d", &x, &y, &direction, &firing) == 4) {
+    int x, y, direction, firing, map;
+    while (scanf("%d %d %d %d %d", &x, &y, &direction, &firing, &map) == 5) {
         fixed_t tx = start_x + x * 64 * FRACUNIT;
         fixed_t ty = start_y + y * 64 * FRACUNIT;
         if (!P_CheckPosition(body, tx, ty) || !P_TeleportMove(body, tx, ty)) {
@@ -54,8 +58,25 @@ int main(int argc, char **argv)
         p->extralight = firing;
         p->ammo[am_clip] = firing ? 49 : 50;
         ST_Drawer(false, false);
-        R_RenderPlayerView(p);
-        if (!x && !y && !direction && !firing &&
+        if (map) {
+            // All first-person captures have run. Every map has the same
+            // discovered walls, with the player and camera at the current pose.
+            if (!automapactive) {
+                AM_Start();
+                // Use the built-in zoom so the player's arrow remains readable.
+                event_t zoom = {ev_keydown, '=', 0, 0};
+                AM_Responder(&zoom);
+                for (int tick = 0; tick < 60; ++tick) AM_Ticker();
+                zoom.type = ev_keyup;
+                AM_Responder(&zoom);
+            }
+            AM_Ticker();
+            AM_Drawer();
+            HU_Drawer();
+        } else {
+            R_RenderPlayerView(p);
+        }
+        if (!map && !x && !y && !direction && !firing &&
             memcmp(initial, I_VideoBuffer, sizeof(initial))) {
             fprintf(stderr, "Starting view differs from the game loop.\n");
             return 6;
