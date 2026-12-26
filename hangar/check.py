@@ -49,6 +49,16 @@ def verify(out, area, reduced):
         compare('xwwfdx', 0)
         compare('xmm', 0)
         compare('xmw', forward)
+    # The explainer shows raw typed prefixes without the touch panel's reset.
+    pose = START
+    for i, key in enumerate('wwaf', 1):
+        pose = move(pose, key)
+        if includes(area, pose):
+            compare('wwaf'[:i], list(PATHS).index(pose))
+    if includes(area, pose):
+        flash = list(PATHS).index(pose)
+        compare('wwafm', flash, automap=True)
+        compare('wwafmm', flash)
     assert checked > 0
     print(f'{family} matched {checked * 64000:,} pixels.', flush=True)
     with TTFont(out/(family+'.ttf'), lazy=True) as src, TTFont(out/(family+'.woff2'), lazy=True) as web:

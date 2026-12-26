@@ -56,6 +56,23 @@ a:not(.frame):active,button:active{filter:brightness(.7)}
 .below a,button,.below label[for=map]{padding:0 16px;min-height:44px}
 p{color:var(--muted);margin:14px 0 20px}
 kbd{font:700 15px monospace;color:var(--text)}
+.explainer{border-top:2px solid var(--orange);padding:22px 0 26px;line-height:1.6}
+.explainer h2{margin:0;font:900 clamp(22px,5vw,30px)/1.15 system-ui,sans-serif;letter-spacing:-.03em}
+.explainer h3{margin:24px 0 8px;font-size:18px;line-height:1.3}
+.explainer p{margin:8px 0 0}
+.explainer strong{color:var(--text)}
+.explainer code{font-size:.95em;text-transform:none;letter-spacing:normal;margin:0}
+.explainer summary{cursor:pointer;color:var(--orange);font-weight:700;padding:12px 0}
+.explainer details{margin-top:16px;border-block:1px solid #444740}
+.examples{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;padding:4px 0 16px}
+details[open] .examples{display:grid}
+@container (min-width:510px){.examples{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.examples figure{margin:0;container-type:inline-size}
+.examples figcaption{font-size:14px;color:var(--muted)}
+.examples kbd{display:block;margin:7px 0 2px}
+.examples samp{display:block;background:black;overflow:hidden;white-space:pre;height:62.5cqw;font:normal 62.5cqw/1 var(--scene-font,Hangar)}
+#type:checked~.explainer samp{font-family:Hangar}
+#reduced:checked~.explainer samp{font-family:HangarReduced}
 @media(max-width:680px){h1{font-size:clamp(22px,7vw,28px)}header small{display:grid;justify-items:end;white-space:nowrap}header code{margin:0}}
 @media(max-width:680px) and (min-width:341px){body{width:320px;margin-left:round(down,50vw - 160px,1px);padding:24px 0}}
 @media(max-width:360px){nav>*{font-size:12px}}
@@ -82,6 +99,35 @@ kbd{font:700 15px monospace;color:var(--text)}
 <p><kbd>W S</kbd> walk forward or back. <kbd>A D</kbd> turn. <kbd>F</kbd> toggles the flash. <kbd>M</kbd> shows the automap. Type it again or move to return. <kbd>X</kbd> resets. Use Backspace to undo.</p>
 <button type="submit" disabled hidden style="display:none">Submit</button>
 </form>
+<article class="explainer" id="how-it-works" aria-labelledby="how-title">
+<h2 id="how-title">How does a font play Doom?</h2>
+<p><strong>Is every letter a screenshot?</strong> No. Each letter is a command. Choose <strong>Type in the font</strong> and enter <kbd>wwaf</kbd> in the empty field. You’ll see a pistol flash after two steps and a left turn. Copy the field’s contents into a plain text editor and you’ll get the four letters back.</p>
+
+<details>
+<summary>See the same text in two fonts</summary>
+<div class="examples" data-region="Entrance">
+<figure><samp aria-hidden="true">w</samp><figcaption><kbd>w</kbd>Take one step</figcaption></figure>
+<figure><samp aria-hidden="true">ww</samp><figcaption><kbd>ww</kbd>Take another step</figcaption></figure>
+<figure><samp aria-hidden="true">wwa</samp><figcaption><kbd>wwa</kbd>Turn left 45°</figcaption></figure>
+<figure><samp aria-hidden="true">wwaf</samp><figcaption><kbd>wwaf</kbd>Fire the pistol</figcaption></figure>
+<figure><samp aria-hidden="true">wwafm</samp><figcaption><kbd>wwafm</kbd>Show the automap</figcaption></figure>
+<figure><samp aria-hidden="true">wwafmm</samp><figcaption><kbd>wwafmm</kbd>Return to the flash</figcaption></figure>
+</div>
+</details>
+
+<h3>How can letters change shape?</h3>
+<p>Unicode gives each character an identity. For example, <kbd>w</kbd> is <code>U+0077</code>. The font’s character map (<code>cmap</code>) gives the browser a starting <strong>glyph</strong>, a shape to draw. A book font might join <kbd>f</kbd> and <kbd>i</kbd> into one glyph called a <strong>ligature</strong>. The text still contains two characters.</p>
+<p>This font uses OpenType’s glyph substitution rules (<code>GSUB</code>) under the required ligatures feature (<code>rlig</code>). One <kbd>m</kbd> shows the automap. Type a second <kbd>m</kbd> and the pair <kbd>mm</kbd> becomes a single “resume” glyph that brings back the same view.</p>
+
+<h3>Where does the game remember my moves?</h3>
+<p><strong>Your typed text is the memory.</strong> Starting at the entrance, the browser works from left to right. Each command looks at the previous glyph, which represents your position, direction and pistol pose. A rule called <strong>contextual substitution</strong> replaces the command with the next state. That’s why the second <kbd>w</kbd> takes you farther than the first.</p>
+<p>Earlier states become invisible and take up no space. Press Backspace and the browser works out the view again from the remaining letters. The font file itself never changes.</p>
+<p>With touch controls, a link like <code>#g1</code> selects a view. CSS supplies its short command string, in this case <kbd>xw</kbd> for reset and one step forward. The same font rules draw the result without JavaScript.</p>
+
+<h3>How does the font draw a whole screen?</h3>
+<p>During the build, Doom renders POSITION_COUNT positions in eight directions with two pistol poses. That gives us <strong>VIEW_COUNT first-person views</strong> at 320 × 200, plus their automaps. The builder turns runs of matching pixels into TrueType outlines. The engine runs only during the build, so enemies stay frozen.</p>
+<p>The final state expands into several glyphs. The room and pistol leave the cursor in place so the layers line up. Only the status bar moves it one screen to the right. The font’s <code>COLR</code> table lists the layers in paint order and <code>CPAL</code> supplies their colors. A muzzle flash can reuse the same wall outlines with brighter colors.</p>
+</article>
 </main>
 <footer><span>OpenType · VIEW_COUNT views</span><span>No JavaScript</span></footer>
 </body>

@@ -42,6 +42,23 @@ with sync_playwright() as pw:
         assert page.locator('#'+option).is_checked()
         ready(face)
 
+    def check_explainer(face):
+        article = page.locator('#how-it-works')
+        assert article.is_visible()
+        before = page.url, requests.copy()
+        summary = article.locator('summary')
+        summary.tap()
+        ready(face)
+        samples = article.locator('samp')
+        commands = samples.all_text_contents()
+        assert commands == article.locator('figcaption kbd').all_text_contents()
+        assert commands == ['w', 'ww', 'wwa', 'wwaf', 'wwafm', 'wwafmm']
+        assert samples.evaluate_all('(els, face) => els.every(el => el.clientWidth > 0 && '
+                                    'getComputedStyle(el).fontFamily === face)', face)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary.tap()
+        assert (page.url, requests) == before
+
     page.on('request', track)
 
     def diagnostic(message):
@@ -58,6 +75,7 @@ with sync_playwright() as pw:
     assert page.locator('#full').is_checked()
     ready('Entrance')
     assert requests == ['Entrance'], requests
+    check_explainer('Entrance')
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     frame = page.locator('.frame:visible')
     assert frame.count() == 1
@@ -141,6 +159,8 @@ with sync_playwright() as pw:
     assert typed_view('HangarReduced') != full_text
     select_palette('full', 'Hangar')
     assert typed_view('Hangar') == full_text
+    check_explainer('Hangar')
+    assert entry.input_value() == commands
     print('Full-color start and typing requests', requests)
 
     # A cold start through the reduced URL should skip the full-color files.
@@ -188,6 +208,7 @@ with sync_playwright() as pw:
     page.wait_for_url('**#g0')
     assert frame.screenshot() == reduced_start
     assert requests == ['HangarReduced', 'Hall'], requests
+    check_explainer('HangarReduced')
     select_palette('full', 'Entrance')
     assert frame.screenshot() == first
     print('Reduced-color start and switching requests', requests)
