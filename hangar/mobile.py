@@ -152,29 +152,42 @@ with sync_playwright() as pw:
     page.on('console', diagnostic)
     page.goto(urljoin(target, 'reduced.html'), timeout=60000)
     assert page.locator('#reduced').is_checked()
-    ready('EntranceReduced')
-    assert requests == ['EntranceReduced'], requests
+    ready('HangarReduced')
+    assert requests == ['HangarReduced'], requests
     frame = page.locator('.frame:visible')
-    assert frame.screenshot() != first
+    reduced_start = frame.screenshot()
+    assert reduced_start != first
     page.locator('label[for=map]').tap()
     assert frame.screenshot() == full_map
     page.locator('label[for=map]').tap()
-    for distance in range(1, 5):
+    for distance in range(1, 8):
         frame.tap()
         route = 'x' + 'w' * distance
         page.locator(f'.frame[data-view="{route}"]:visible').wait_for()
-    ready('HallReduced')
-    assert requests == ['EntranceReduced', 'HallReduced'], requests
+    ready('HangarReduced')
+    reduced_hall = frame.screenshot()
+    assert reduced_hall != reduced_start
+    # Crossing the boundary, typing and returning to touch share one file.
+    page.locator('label[for=type]').tap()
+    entry = page.locator('#entry')
+    entry.fill(route)
+    ready('HangarReduced')
+    assert entry.evaluate('el => getComputedStyle(el).fontFamily') == 'HangarReduced'
+    page.locator('label[for=touch]').tap()
+    assert frame.screenshot() == reduced_hall
+    assert requests == ['HangarReduced'], requests
     page.locator('a.f:visible').tap()
     page.locator('a.f:visible', has_text='Lower').wait_for()
     shot = frame.screenshot()
     position = page.url
     select_palette('full', 'Hall')
     assert page.url == position and frame.screenshot() != shot
-    select_palette('reduced', 'HallReduced')
+    select_palette('reduced', 'HangarReduced')
     assert page.url == position and frame.screenshot() == shot
     page.get_by_text('Reset', exact=True).tap()
     page.wait_for_url('**#g0')
+    assert frame.screenshot() == reduced_start
+    assert requests == ['HangarReduced', 'Hall'], requests
     select_palette('full', 'Entrance')
     assert frame.screenshot() == first
     print('Reduced-color start and switching requests', requests)

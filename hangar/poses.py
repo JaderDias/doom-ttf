@@ -15,9 +15,10 @@ def region(pose):
     return 'Entrance' if pose[1] < 4 else 'Hall'
 
 
-# Typing is a single continuous shaping run, so it needs every destination.
-# Touch uses only the artwork in the currently visible section's region.
-FONTS = ('Hangar', *sorted({region(place) for place in LOCATIONS}))
+# Each palette needs one continuous typing face. Reduced color reuses it
+# for touch, so only full color needs the smaller regional downloads.
+REGIONS = sorted({region(place) for place in LOCATIONS})
+FONTS = (('Hangar', False), ('Hangar', True), *((area, False) for area in REGIONS))
 
 
 def includes(family, pose):

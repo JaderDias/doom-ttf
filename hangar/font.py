@@ -171,7 +171,6 @@ def compile_face(folder, area, reduced):
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     with ProcessPoolExecutor(max_workers=3) as pool:
-        jobs = [pool.submit(compile_face, folder, family, reduced)
-                for family in FONTS for reduced in (False, True)]
+        jobs = [pool.submit(compile_face, folder, area, reduced) for area, reduced in FONTS]
         for job in jobs:
             job.result()

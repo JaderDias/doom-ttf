@@ -52,20 +52,18 @@ def render(out):
         offline.append(face(name, 'data:font/woff2;base64,' + data))
     (out/'Hangar.html').write_text(with_fonts(offline))
 
-    # CSS requests only the active palette and the visible region or input.
+    # Only full-color touch play has a regional font override.
     site = out/'site'
     site.mkdir(exist_ok=True)
     rules = []
-    for family in FONTS:
-        for reduced in (False, True):
-            name = font_name(family, reduced)
-            content = (out/(name+'.woff2')).read_bytes()
-            filename = f'{name}-{sha256(content).hexdigest()[:16]}.woff2'
-            (site/filename).write_bytes(content)
-            rules.append(face(name, filename))
-        if family != 'Hangar':
-            rules.append(f'[data-region="{family}"]{{--scene-font:{family};'
-                         f'--reduced-font:{font_name(family, True)}}}')
+    for area, reduced in FONTS:
+        name = font_name(area, reduced)
+        content = (out/(name+'.woff2')).read_bytes()
+        filename = f'{name}-{sha256(content).hexdigest()[:16]}.woff2'
+        (site/filename).write_bytes(content)
+        rules.append(face(name, filename))
+        if area != 'Hangar':
+            rules.append(f'[data-region="{area}"]{{--scene-font:{name}}}')
     (site/'index.html').write_text(with_fonts(rules))
     (site/'reduced.html').write_text(with_fonts(rules, reduced=True))
 

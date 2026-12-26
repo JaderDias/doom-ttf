@@ -48,13 +48,13 @@ jobs:
           python -m pip install playwright
           python hangar/viewer.py "$RUNNER_TEMP/hangar"
           python hangar/mobile.py "$RUNNER_TEMP/hangar"
-      - name: Stage both entry pages and their six web fonts
+      - name: Stage both entry pages and their four web fonts
         id: stage
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           mkdir "$RUNNER_TEMP/site"
           cp "$RUNNER_TEMP/hangar/site/"{index,reduced}.html "$RUNNER_TEMP/hangar/site/"*.woff2 "$RUNNER_TEMP/site/"
-          test "$(find "$RUNNER_TEMP/site" -type f | wc -l)" -eq 8
+          test "$(find "$RUNNER_TEMP/site" -name '*.woff2' -type f | wc -l)" -eq 4
           echo "viewer_sha=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
